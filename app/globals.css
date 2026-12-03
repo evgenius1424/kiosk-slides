@@ -1015,7 +1015,28 @@ kbd {
 .share-link .btn {
   flex-shrink: 0;
 }
-.workspace-dialog .share-note {
+.sdk-dialog.share-dialog {
+  width: min(520px, calc(100vw - 32px));
+  padding: 28px;
+}
+.sdk-dialog.share-dialog[data-presentation='sheet'] {
+  width: auto;
+  padding: 22px 20px calc(22px + env(safe-area-inset-bottom));
+}
+.sdk-dialog.share-dialog h2 {
+  font-size: 22px;
+}
+.share-dialog[data-presentation='sheet'] h2 {
+  font-size: 19px;
+}
+.share-dialog[data-presentation='sheet'] .share-link {
+  flex-direction: column;
+}
+.share-dialog[data-presentation='sheet'] .share-link :is(input, .btn) {
+  min-height: 46px;
+  font-size: 16px;
+}
+.share-dialog .share-note {
   font-size: 14px;
   text-align: center;
   margin: 14px 0 0;
