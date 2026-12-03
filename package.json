@@ -42,6 +42,8 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.3.0",
+    "@ui-sdk/core": "0.1.0-beta.23",
+    "@ui-sdk/react": "0.1.0-beta.23",
     "@upstash/redis": "^1.40.0",
     "@vercel/analytics": "2.0.1",
     "lucide-react": "^1.64.0",

@@ -80,6 +80,7 @@ Everything else is a thin adapter: `app/` and `components/workspace/` for the si
 | `slide-sidebar.tsx`    | Slide list                                                                      |
 | `workspace-header.tsx` | Header and the Preview / Edit / Ask AI tabs                                     |
 | `help-dialog.tsx`      | Shortcuts and format help                                                       |
+| `search-menu.tsx`      | ⌘K search: jump to a slide or presentation, or run an action                    |
 | `toast.tsx`            | Toast messages with an optional Undo                                            |
 
 ## Conventions
@@ -90,6 +91,7 @@ Everything else is a thin adapter: `app/` and `components/workspace/` for the si
 - Presentation format changes update `FORMAT.md`, `lib/ai-guide.md` and `public/example.md` together; tests read all three. FORMAT.md is the full reference for people and the skill. Every AI prompt reads the shorter `lib/ai-guide.md` instead, which leaves out settings the person presenting picks (theme, font, text size, transitions, timing).
 - State that changes together lives in one `useReducer` with a pure reducer (`playerReducer`, `useLiveSource`, the chat conversation); keep `useEffect` for timers and browser events.
 - ChatGPT status, models, sign-in and the chosen model live in `components/use-chatgpt.ts`; panels use its hooks instead of calling `lib/chat` themselves.
+- New menus, dialogs and search use UI SDK's headless parts (`@ui-sdk/react/*`, docs in `node_modules/@ui-sdk/react/docs/`), styled with our own classes in `app/globals.css`. Pin its exact version while it's in beta.
 - Keep comments to a minimum and skip doc comments on functions.
 - Public functions and constants go at the top of a file, helpers at the bottom.
 - Prettier owns formatting and Oxlint owns linting; don't hand-format or add disable comments without a reason.
