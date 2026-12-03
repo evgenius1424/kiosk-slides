@@ -40,6 +40,7 @@ import { SlideView } from '../slide'
 import { StartScreen } from '../start-screen'
 import { HelpDialog, type HelpTopic } from './help-dialog'
 import { loadFonts } from './load-fonts'
+import { SearchMenu, useSearchController } from './search-menu'
 import { SettingsPanel, useSettingsPanel } from './settings-panel'
 import { SlideCanvas, useCanvas } from './slide-canvas'
 import { SlideSidebar, type SlideMenuAt } from './slide-sidebar'
@@ -83,6 +84,8 @@ export function KioskWorkspace({
   const [sidebar, setSidebar] = useState(true)
   const [modal, setModal] = useState<HelpTopic | null>(null)
   const [sharing, setSharing] = useState(false)
+  const [searching, setSearching] = useState(false)
+  const search = useSearchController()
   const [addingSkill, setAddingSkill] = useState(false)
   const [start, setStart] = useState<'first' | 'new' | null>(null)
   const [request, setRequest] = useState<string>()
@@ -313,7 +316,7 @@ export function KioskWorkspace({
   })
   usePasteAnywhere(pastePresentation)
   useShortcuts({
-    enabled: !start,
+    enabled: !start && !searching,
     preview: tab === 'preview',
     onEscape: () => {
       if (settings.open && !modal) settings.close()
@@ -359,6 +362,8 @@ export function KioskWorkspace({
           hasSlides={slides.length > 0}
           downloading={download.busy}
           onCreate={() => setStart('new')}
+          search={search}
+          searchDisabled={player.presenting || !!start}
           onShare={() => setSharing(true)}
           onDownload={download.download}
           onPresent={present}
@@ -491,6 +496,29 @@ export function KioskWorkspace({
             onClose={closeSlideMenu}
           />
         )}
+        <SearchMenu
+          controller={search}
+          onOpenChange={setSearching}
+          slides={slides}
+          at={at}
+          presentations={library.items}
+          currentId={current.id}
+          readOnly={!!shared}
+          actions={{
+            onCreate: () => setStart('new'),
+            onAddSlide: () => addSlide(error ? Infinity : at),
+            onPresent: present,
+            onTab: setTab,
+            onSettings: () => {
+              if (!settings.open) settings.toggle()
+            },
+            onShare: () => setSharing(true),
+            onDownload: download.download,
+            onHelp: () => setModal('help'),
+            onSlide: select,
+            onOpen: library.open,
+          }}
+        />
         <SlidePasteDialog
           prompt={slideActions.pasting?.prompt ?? null}
           onPaste={slideActions.paste}
