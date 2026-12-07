@@ -92,7 +92,7 @@ export function SearchMenu({
     { key: 'ask', Icon: Sparkles, run: () => actions.onTab('chat'), hidden: readOnly },
     { key: 'addSlide', Icon: SquarePlus, run: actions.onAddSlide, hidden: readOnly },
     { key: 'create', Icon: Plus, run: actions.onCreate, hidden: readOnly },
-    { key: 'settings', Icon: Settings2, run: actions.onSettings, hidden: readOnly },
+    { key: 'settings', Icon: Settings2, run: actions.onSettings },
     { key: 'share', Icon: Share2, run: actions.onShare, hidden: readOnly || !hasSlides },
     {
       key: 'downloadHtml',

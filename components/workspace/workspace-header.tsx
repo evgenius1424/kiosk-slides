@@ -98,19 +98,19 @@ export function WorkspaceHeader({
           <Search size={16} />
           <DialogShortcut render={<kbd />} />
         </DialogTrigger>
+        <button
+          ref={settingsRef}
+          className="btn"
+          aria-label={t('settings')}
+          aria-expanded={settingsOpen}
+          aria-controls="presentation-settings"
+          onClick={onSettings}
+        >
+          <Settings2 size={16} />
+          <span>{t('settings')}</span>
+        </button>
         {!shared && (
           <>
-            <button
-              ref={settingsRef}
-              className="btn"
-              aria-label={t('settings')}
-              aria-expanded={settingsOpen}
-              aria-controls="presentation-settings"
-              onClick={onSettings}
-            >
-              <Settings2 size={16} />
-              <span>{t('settings')}</span>
-            </button>
             <button
               className="btn"
               aria-label={t('share')}
