@@ -351,7 +351,7 @@ export function KioskWorkspace({
     <>
       <main
         inert={!!start}
-        className={`workspace ${library.loaded ? '' : 'is-loading'} ${player.presenting ? 'is-presenting' : ''} ${player.presenting && player.idle ? 'is-idle' : ''} ${sidebar ? '' : 'sidebar-hidden'} ${settings.open && !shared ? 'settings-open' : ''}`}
+        className={`workspace ${library.loaded ? '' : 'is-loading'} ${player.presenting ? 'is-presenting' : ''} ${player.presenting && player.idle ? 'is-idle' : ''} ${sidebar ? '' : 'sidebar-hidden'} ${settings.open ? 'settings-open' : ''}`}
       >
         <WorkspaceHeader
           library={library}
@@ -462,14 +462,15 @@ export function KioskWorkspace({
         </section>
         <SettingsPanel
           panelRef={settings.panelRef}
-          hidden={!settings.open || !!shared}
+          hidden={!settings.open}
+          viewOnly={!!shared}
           source={source}
-          presentationId={current.id}
+          presentationId={shared ?? current.id}
           presentation={presentation}
           look={look}
           player={player}
           onChange={(next, previous) =>
-            previous === undefined ? live.replace(next) : changeSource(next, previous)
+            shared || previous === undefined ? live.replace(next) : changeSource(next, previous)
           }
         />
         <div className="sr-only" aria-live="polite">

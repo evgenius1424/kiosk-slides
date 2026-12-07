@@ -69,6 +69,21 @@ describe('shared link', () => {
     expect(location.hash).not.toContain('#s=')
     expect(stored().some(p => p.source === '# Pasted **here**\n')).toBe(true)
   })
+
+  it('changes settings for this view only until a copy is kept', async () => {
+    localStorage.setItem(STYLE_KEY, JSON.stringify({ tone: 'Coral' }))
+    store(item('mine', example))
+    history.replaceState(null, '', `/#s=${await encodeShare('# Shared\n')}`)
+    workspace()
+    await screen.findByText('Share link')
+    fireEvent.click(screen.getByRole('button', { name: 'Settings' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Violet tone' }))
+    press('z')
+    expect(stored()).toEqual([item('mine', example)])
+    expect(JSON.parse(localStorage.getItem(STYLE_KEY)!)).toEqual({ tone: 'Coral' })
+    fireEvent.click(screen.getByRole('button', { name: 'Keep a copy' }))
+    expect(stored().some(p => p.source === '---\ntone: violet\n---\n\n# Shared\n')).toBe(true)
+  })
 })
 
 describe('last style', () => {

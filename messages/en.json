@@ -176,6 +176,7 @@
   },
   "Settings": {
     "title": "Presentation settings",
+    "viewOnly": "Changes show only on this screen until you keep a copy.",
     "look": "Look",
     "theme": "Theme",
     "tone": "Tone",

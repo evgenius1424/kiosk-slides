@@ -55,6 +55,7 @@ export function useSettingsPanel() {
 export function SettingsPanel({
   panelRef,
   hidden,
+  viewOnly,
   source,
   presentationId,
   presentation,
@@ -64,6 +65,7 @@ export function SettingsPanel({
 }: {
   panelRef: RefObject<HTMLElement | null>
   hidden: boolean
+  viewOnly: boolean
   source: string
   presentationId: string
   presentation: Presentation
@@ -91,7 +93,7 @@ export function SettingsPanel({
       GRADUAL.includes(key) && lastChange.current.key === key && lastChange.current.wrote === from
     lastChange.current = { key, wrote: next }
     onChange(next, again ? undefined : from)
-    if (isStyleKey(key)) rememberStyle(next)
+    if (!viewOnly && isStyleKey(key)) rememberStyle(next)
   }
   const setTone = (color: string) =>
     set('tone', color === defaultTone(theme) ? undefined : toneName(color, theme))
@@ -118,6 +120,7 @@ export function SettingsPanel({
         <Settings2 size={15} />
         <h2>{ts('title')}</h2>
       </div>
+      {viewOnly && <p className="settings-note">{ts('viewOnly')}</p>}
       <section className="settings-section">
         <h3>{ts('look')}</h3>
         <label className="field-label" htmlFor="theme">

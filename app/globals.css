@@ -631,6 +631,12 @@ kbd {
   font-size: 18px;
   margin: 0;
 }
+.settings-note {
+  margin: 12px 0 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--muted-foreground);
+}
 .settings-section {
   padding: 22px 0;
   border-bottom: 1px solid var(--border);
