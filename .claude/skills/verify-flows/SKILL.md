@@ -13,7 +13,7 @@ Look up every file you changed in the coverage table. If a function you changed 
 
 **Library**: once every tab has saved and heard the others, each presentation holds the last thing some tab did to it (`NothingLost`), and every tab shows what is saved (`TabsAgree`). Harm: two open tabs erase each other's presentations. Code: the save effect and storage listener in `use-library.ts`; `mergeLibrary`, `saveLibrary` and `refreshLibrary` in `lib/presentations.ts`. Bounds: 2 tabs, 2 presentations, 4 changes.
 
-**Settings**: once no font is loading, every presentation is what the person made it (`NothingLostOrMixedUp`), and new presentations start in the style chosen last (`LastStyleIsLastChoice`). Harm: a font pick lands in another presentation, or opening a share link overwrites the open presentation. Code: `set` and `setFont` in `settings-panel.tsx`; `load-fonts.ts`; `lib/last-style.ts`; the first load, `paste` and `keep` in `use-library.ts`. Bounds: 3 presentations, 6 steps.
+**Settings**: once no font is loading, every presentation, and the shared presentation on screen, is what the person made it (`NothingLostOrMixedUp`), and new presentations start in the style chosen last (`LastStyleIsLastChoice`). Harm: a font pick lands in another presentation, opening a share link overwrites the open presentation, or a pick on a share link changes a saved presentation, its undo history or the last style. Code: `set` and `setFont` in `settings-panel.tsx`; `load-fonts.ts`; `lib/last-style.ts`; the first load, `paste` and `keep` in `use-library.ts`. Bounds: 3 presentations, 6 steps.
 
 **Undo**: Undo, from the keyboard or a notice, takes back the latest change of the open presentation, and Redo puts it back (`UndoTakesBackOneChange`). Harm: Undo loses typed text, or changes a presentation the person is not looking at. Code: `changeSource`, `undo`, `redo`, `undoAction` and `tidy` in `kiosk-workspace.tsx`; `use-versions.ts`; `addVersion` and `takeVersion` in `lib/history.ts`; the notice timeout in `toast.tsx`. Bounds: 2 presentations, 6 steps.
 
@@ -25,7 +25,7 @@ Look up every file you changed in the coverage table. If a function you changed 
 
 Last confirmed against the code at commit `4e7023f` (Let Undo take back Clean up), together with the notice Undo fix that added the `Undo` model. Move this commit forward only after you have read every change to the covered code since it and confirmed each model still describes it.
 
-Not covered: the undo history shared between two tabs through `localStorage` (each tab writes its own copy over the other's), Ask AI replies, slide AI actions (behind `SLIDE_AI`), the offline service worker, downloads, and anything a model leaves out of its comment at the top.
+Not covered: the undo history shared between two tabs through `localStorage` (each tab writes its own copy over the other's), the paste notice's Undo in `use-library.ts` (it removes the pasted presentation rather than stepping back through history, does nothing once another presentation is open, and is checked in `flows.test.tsx`), Ask AI replies, slide AI actions (behind `SLIDE_AI`), the offline service worker, downloads, and anything a model leaves out of its comment at the top.
 
 ## Run
 

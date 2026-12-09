@@ -35,6 +35,22 @@ test('a share link opens the same slides read-only, and Keep a copy saves them',
   expect((await stored(friend)).map(p => p.source)).toContain(three)
 })
 
+test('a share link offers settings for this screen, and Keep a copy saves them', async ({
+  page,
+  browser,
+}) => {
+  const link = await shareLink(page)
+  const friend = await visit(browser, page, link)
+  await friend.getByRole('button', { name: 'Settings' }).click()
+  const settings = friend.getByRole('complementary', { name: 'Presentation settings' })
+  await settings.getByRole('combobox', { name: 'Theme' }).selectOption({ label: 'Light' })
+  await expect(shownSlide(friend).locator('article')).toHaveClass(/room-light/)
+  const light = async () => (await stored(friend)).some(p => /^theme: room-light$/m.test(p.source))
+  expect(await light()).toBe(false)
+  await friend.getByRole('button', { name: 'Keep a copy' }).click()
+  await expect.poll(light).toBe(true)
+})
+
 test('a share link on a landscape phone hides Keep a copy', async ({ page, browser }) => {
   const link = await shareLink(page)
   const friend = await visit(browser, page, link, {

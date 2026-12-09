@@ -2,10 +2,9 @@ import { readFileSync } from 'node:fs'
 import { JSDOM } from 'jsdom'
 import { createTranslator } from 'next-intl'
 import { describe, expect, it, vi } from 'vitest'
-import { parsePresentation, slideWords } from '@/lib/presentation'
+import { parsePresentation, slideWords, type Transition } from '@/lib/presentation'
 import {
   PLAYER_KEYS,
-  SETTLE_MS,
   SWIPE,
   slideFromHash,
   slideLabel,
@@ -71,6 +70,15 @@ describe('exported presentation player', () => {
     )
   })
 
+  it('swaps at once when the next slide is asked for during a transition', async () => {
+    const page = await open('', { transition: 'gentle' })
+    page.press({ key: 'ArrowRight' })
+    expect(page.moving()).toEqual([0, 1])
+    page.press({ key: 'ArrowRight' })
+    expect(page.moving()).toEqual([])
+    expect(page.active()).toBe(2)
+  })
+
   it('counts wheel lines the same way as the site', async () => {
     const page = await open()
     page.wheel(5, 1)
@@ -115,17 +123,6 @@ describe('exported presentation player', () => {
     await vi.waitFor(() => expect(page.wakeLock.request).toHaveBeenCalledWith('screen'))
     page.press({ key: 'p' })
     await vi.waitFor(() => expect(page.wakeLock.release).toHaveBeenCalled())
-  })
-
-  it('hides the slide until the window stops resizing', async () => {
-    const page = await open()
-    expect(page.settling()).toBe(false)
-    page.resize()
-    await new Promise(done => setTimeout(done, SETTLE_MS / 2))
-    page.resize()
-    await new Promise(done => setTimeout(done, SETTLE_MS / 2 + 20))
-    expect(page.settling()).toBe(true)
-    await vi.waitFor(() => expect(page.settling()).toBe(false))
   })
 })
 
@@ -187,7 +184,10 @@ describe('slide in the address', () => {
   })
 })
 
-async function open(hash = '', { site = '', credit = true } = {}) {
+async function open(
+  hash = '',
+  { site = '', credit = true, transition = 'none' as Transition } = {},
+) {
   const ending = site ? { loop: false, duration: 0.01, credit } : {}
   const html = await presentationHtml(
     {
@@ -198,7 +198,7 @@ async function open(hash = '', { site = '', credit = true } = {}) {
     {
       tone: '#74747e',
       site,
-      transition: 'none',
+      transition,
       embedImage: async src => src,
       embedFont: async file => file,
     },
@@ -223,6 +223,7 @@ async function open(hash = '', { site = '', credit = true } = {}) {
     hash: () => window.location.hash,
     history: () => window.history.length,
     active: () => slides.findIndex(s => s.classList.contains('active')),
+    moving: () => slides.flatMap((s, i) => (s.matches('.kt-enter, .kt-leave') ? [i] : [])),
     notice: () => document.querySelector('#notice')!.textContent,
     link: () => document.querySelector<HTMLAnchorElement>('#notice a'),
     slideText: () => slides.map(s => s.textContent).join(''),
@@ -236,7 +237,5 @@ async function open(hash = '', { site = '', credit = true } = {}) {
       fire('touchend', { changedTouches: [{ clientX: 100 + dx, clientY: 100 + dy }] })
     },
     wheel: (deltaY: number, deltaMode: number) => fire('wheel', { deltaY, deltaMode }),
-    resize: () => window.dispatchEvent(new window.Event('resize')),
-    settling: () => document.documentElement.hasAttribute('data-settling'),
   }
 }

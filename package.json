@@ -37,15 +37,18 @@
     "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm knip && pnpm test",
     "build:skills": "node scripts/build-skills.mjs",
     "check:flows": "node scripts/check-flows.mjs",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "screenshots": "playwright test --config playwright.screenshots.config.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.3.0",
+    "@ui-sdk/core": "0.1.0-beta.23",
+    "@ui-sdk/react": "0.1.0-beta.23",
     "@upstash/redis": "^1.40.0",
     "@vercel/analytics": "2.0.1",
     "lucide-react": "^1.64.0",
     "mdast-util-to-string": "^4.0.0",
-    "next": "16.4.3",
+    "next": "16.4.5",
     "next-intl": "^4.14.9",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

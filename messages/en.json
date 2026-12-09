@@ -33,6 +33,8 @@
     },
     "share": "Share",
     "shareHint": "Send these slides as a link",
+    "search": "Search",
+    "searchHint": "Find a slide, a presentation or an action",
     "preparing": "Preparing…",
     "present": "Present",
     "tabs": {
@@ -177,6 +179,7 @@
   },
   "Settings": {
     "title": "Presentation settings",
+    "viewOnly": "Changes show only on this screen until you keep a copy.",
     "look": "Look",
     "theme": "Theme",
     "tone": "Tone",
@@ -298,6 +301,10 @@
         "name": "First / last slide",
         "keys": "<kbd>Home</kbd> / <kbd>End</kbd>"
       },
+      "search": {
+        "name": "Find a slide, a presentation or an action",
+        "keys": "<kbd>Ctrl</kbd> / <kbd>⌘</kbd> <kbd>K</kbd>"
+      },
       "tidy": {
         "name": "Clean up the text while editing",
         "keys": "<kbd>Ctrl</kbd> / <kbd>⌘</kbd> <kbd>S</kbd>"
@@ -330,6 +337,29 @@
     "note": "Scroll over the canvas to move one slide at a time. Click the presentation or navigate to pause autoplay. Presentations are saved in this browser; switch or create them from the menu at the top.",
     "close": "Close dialog"
   },
+  "Search": {
+    "title": "Search",
+    "description": "Find a slide, a presentation or an action",
+    "placeholder": "Find a slide, a presentation or an action…",
+    "empty": "Nothing found",
+    "slides": "Slides",
+    "actions": "Actions",
+    "presentations": "Other presentations",
+    "current": "Showing",
+    "action": {
+      "present": "Present",
+      "preview": "Preview",
+      "edit": "Edit the text",
+      "ask": "Ask AI",
+      "addSlide": "Add a slide",
+      "create": "New presentation",
+      "settings": "Settings",
+      "share": "Share a link",
+      "downloadHtml": "Download as a web page",
+      "downloadPdf": "Download as a PDF",
+      "help": "Shortcuts and help"
+    }
+  },
   "PresentationMenu": {
     "title": "Presentations",
     "savedHere": "Saved in this browser",
@@ -337,7 +367,9 @@
     "renameItem": "Rename {name}",
     "delete": "Delete",
     "deleteItem": "Delete {name}",
-    "confirmDelete": "Delete “{name}”? This can’t be undone.",
+    "confirmDelete": "Delete “{name}”?",
+    "confirmDeleteNote": "It’s saved only in this browser, so this can’t be undone.",
+    "cancel": "Cancel",
     "new": "New presentation",
     "nameField": "Presentation name"
   },
@@ -496,8 +528,10 @@
       "writingOf": "Writing slide {number} of {count}…",
       "writingSlide": "Writing slide {number}…",
       "finishing": "Checking your slides…",
-      "privacy": "One free AI draft a day. Your request goes to Anthropic to write the slides, and this site doesn’t keep it.",
-      "used": "You’ve used today’s free AI draft. Keep editing here, or copy the prompt to use your preferred AI.",
+      "privacy": "A few free AI drafts a day. Your request goes to Anthropic to write the slides, and this site doesn’t keep it.",
+      "used": "You’ve used your free AI drafts for today. Keep editing here, or copy the prompt to use your preferred AI.",
+      "full": "Free AI drafts are shared by everyone, and today’s are all used up. Come back tomorrow, or copy the prompt to use your preferred AI.",
+      "fullMonth": "Free AI drafts are shared by everyone, and this month’s are all used up. Keep editing here, or copy the prompt to use your preferred AI.",
       "paused": "Free AI drafts are paused for now. Keep editing here, or copy the prompt to use your preferred AI.",
       "failed": "The AI draft didn’t work this time. Try again, or copy the prompt to use your preferred AI."
     },
