@@ -9,6 +9,8 @@ argument-hint: <presentation request>
 
 A presentation is one Markdown file, and `scripts/render.mjs` renders it to the same HTML the Kiosk Slides site downloads: identical slide markup and styles, every image and font embedded, keyboard and autoplay controls built in, no server or network needed to present it. It needs Node 18 or later and nothing else.
 
+The commands below use `node`. If `node` is not installed, run the same script with `bun scripts/render.mjs …` or `deno run -A scripts/render.mjs …` instead; the output is identical. If none of the three is installed, don't install anything: write the Markdown, then tell the person to copy it and paste it anywhere on kiosk-slides.com, which opens it as slides there.
+
 The Markdown is always the source. Don't edit the generated HTML by hand; change the Markdown or the render options and render again.
 
 ## Pick the path
@@ -62,7 +64,7 @@ Options:
 
 After writing the HTML, the renderer opens the presentation in the person's browser and prints `Opened in your browser`. By default it opens kiosk-slides.com with the whole presentation inside the link, so the person can edit, restyle and share it there, and the same link shows the slides on a phone, a TV or another computer with nothing uploaded. When the site can't be reached or the presentation is too big for a link, it opens the HTML file instead. Say in one sentence that it is open in their browser. Never print, paste or shorten the link.
 
-When there is no browser to open, such as over SSH or in a cloud session, nothing opens and nothing is printed. Then the HTML file is how the person sees the slides: hand it over and say how to present it.
+When there is no browser to open, such as over SSH or in a cloud session, or the browser fails to start, nothing opens and `Opened in your browser` is not printed. Then the HTML file is how the person sees the slides: hand it over and say how to present it.
 
 For a PDF, open the HTML in a desktop browser and print it with Save as PDF: every slide prints on its own 16:9 page, in the same theme, tone and font, with selectable text. No other tool is needed.
 
