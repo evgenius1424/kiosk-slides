@@ -1,14 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { MAX_BRIEF_LENGTH, MAX_SLIDES } from '@/lib/ai-draft'
 import type { DraftEvent, DraftLimit } from '@/lib/ai-draft'
-import type { Admission } from '@/lib/ai-draft/gate'
 import type { Reply, Turn } from '@/lib/ai-draft/provider'
 import { parsePresentation } from '@/lib/presentation'
 
 const gate = vi.hoisted(() => ({
-  admit: vi.fn<(ip: string | null, reserve: number) => Promise<DraftLimit | Admission>>(),
+  admit: vi.fn<(ip: string | null, reserve: number) => Promise<DraftLimit | null>>(),
   record: vi.fn<(event: string, input?: number, output?: number) => Promise<void>>(),
-  release: vi.fn<(admission: Admission) => Promise<void>>(),
+  release: vi.fn<(ip: string | null) => Promise<void>>(),
 }))
 const provider = vi.hoisted(() => ({
   complete:
@@ -27,7 +26,6 @@ vi.mock('@/lib/ai-draft/provider', async importOriginal => ({
   ...provider,
 }))
 
-const ADMISSION = { visitor: 'visitor', ticket: 'ticket' }
 const VALID = '---\ntitle: Four days\n---\n\n# Less is **more**\n\n---\n\n# Same pay\n'
 const SECRETS = {
   ANTHROPIC_API_KEY: 'sk-ant-secret',
@@ -38,7 +36,7 @@ const SECRETS = {
 beforeEach(() => {
   vi.clearAllMocks()
   provider.complete.mockReset()
-  gate.admit.mockResolvedValue(ADMISSION)
+  gate.admit.mockResolvedValue(null)
   gate.record.mockResolvedValue()
   gate.release.mockResolvedValue()
   vi.spyOn(console, 'error').mockImplementation(() => {})
@@ -71,7 +69,7 @@ describe('POST /api/ai-draft', () => {
     expect(await draft()).toEqual({ kind: 'invalid-output' })
     expect(provider.complete).toHaveBeenCalledTimes(2)
     expect(gate.record).toHaveBeenCalledWith('invalid-output', 200, 100)
-    expect(gate.release).toHaveBeenCalledWith(ADMISSION)
+    expect(gate.release).toHaveBeenCalledWith('203.0.113.7')
   })
 
   it.each([
@@ -93,14 +91,14 @@ describe('POST /api/ai-draft', () => {
     expect(await draft()).toEqual({ kind: 'provider-failure' })
     expect(provider.complete).toHaveBeenCalledOnce()
     expect(gate.record).toHaveBeenCalledWith('provider-failure', 0, 0)
-    expect(gate.release).toHaveBeenCalledWith(ADMISSION)
+    expect(gate.release).toHaveBeenCalledWith('203.0.113.7')
   })
 
   it('gives the draft back and answers when writing the draft throws', async () => {
     provider.complete.mockRejectedValue(new Error('boom'))
     expect(await draft()).toEqual({ kind: 'provider-failure' })
     expect(gate.record).toHaveBeenCalledWith('provider-failure', 0, 0)
-    expect(gate.release).toHaveBeenCalledWith(ADMISSION)
+    expect(gate.release).toHaveBeenCalledWith('203.0.113.7')
   })
 
   it.each<DraftLimit>(['disabled', 'already-used', 'capacity', 'budget'])(
@@ -117,7 +115,7 @@ describe('POST /api/ai-draft', () => {
   it('admits by the first forwarded address, reserving before the provider runs', async () => {
     gate.admit.mockImplementation(async () => {
       expect(provider.complete).not.toHaveBeenCalled()
-      return ADMISSION
+      return null
     })
     replies(VALID)
     await draft('A talk', { 'x-forwarded-for': '203.0.113.7, 10.0.0.1' })
@@ -187,7 +185,7 @@ describe('POST /api/ai-draft', () => {
     })
     await vi.waitFor(() => expect(provider.complete).toHaveBeenCalled())
     await response.body?.cancel()
-    await vi.waitFor(() => expect(gate.release).toHaveBeenCalledWith(ADMISSION))
+    await vi.waitFor(() => expect(gate.release).toHaveBeenCalledWith('203.0.113.7'))
     expect(gate.record).toHaveBeenCalledWith('provider-failure', 0, 0)
   })
 

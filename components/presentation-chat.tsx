@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useEffectEvent, useLayoutEffect, useReducer, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useReducer, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import {
   ArrowUp,
@@ -93,10 +93,6 @@ export function PresentationChat({
       : ''
   const { connect, connecting } = useConnect(err => setNotice(errorText(err, t)))
   const abortRef = useRef<AbortController | null>(null)
-  const latestSource = useRef(source)
-  useLayoutEffect(() => {
-    latestSource.current = source
-  }, [source])
   const listRef = useRef<HTMLDivElement>(null)
   const busy = live !== null
   const refresh = () => statusQ.refetch()
@@ -120,14 +116,7 @@ export function PresentationChat({
   useEffect(() => {
     listRef.current?.scrollTo({ top: listRef.current.scrollHeight })
   }, [entries, live])
-  useLayoutEffect(
-    () => () => {
-      const active = abortRef.current
-      abortRef.current = null
-      active?.abort()
-    },
-    [],
-  )
+  useEffect(() => () => abortRef.current?.abort(), [])
 
   const disconnect = async () => {
     abortRef.current?.abort()
@@ -151,7 +140,7 @@ export function PresentationChat({
 
   const send = async (text: string) => {
     const content = text.trim()
-    if (!content || abortRef.current || busy || !ready || !model) return
+    if (!content || busy || !ready || !model) return
     const history = [...entries, { role: 'user' as const, content }]
     dispatch({ type: 'sent', content })
     const controller = new AbortController()
@@ -171,27 +160,20 @@ export function PresentationChat({
         source,
         model,
         event => {
-          if (abortRef.current !== controller || controller.signal.aborted) return
           if (event.type === 'text') attempt += event.text
           if (event.type === 'text' && !repairing) {
             const next = writtenReply(attempt)?.source
-            if (latestSource.current !== source) onWriting(null, fresh)
-            else if (next && next !== written) onWriting((written = next), fresh)
+            if (next && next !== written) onWriting((written = next), fresh)
           }
           if (event.type === 'retry') {
             notes.push(event.polish ? t('progress.polishing') : t('progress.fixing'))
             attempt = ''
             repairing = true
           }
-          if (event.type === 'presentation' && !presentation) {
-            if (latestSource.current !== source) {
-              error = t('errors.presentationChanged')
-              onWriting(null, fresh)
-            } else {
-              if (!fresh) changes = changesBetween(source, event.source)
-              presentation = onPresentation(event.source, fresh)
-            }
-          }
+          if (event.type === 'presentation' && !fresh)
+            changes = changesBetween(source, event.source)
+          if (event.type === 'presentation')
+            presentation = onPresentation(event.source, fresh && !presentation)
           if (event.type === 'done') reply = event.reply
           if (event.type === 'error') error = event.message
           dispatch({ type: 'progress', text: attempt, notes: [...notes] })
@@ -201,8 +183,6 @@ export function PresentationChat({
     } catch (err) {
       error = controller.signal.aborted ? t('errors.stopped') : errorText(err, t)
     }
-    if (abortRef.current !== controller) return
-    if (controller.signal.aborted) error = t('errors.stopped')
     onWriting(null, fresh)
     dispatch({
       type: 'replied',

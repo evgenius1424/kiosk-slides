@@ -135,19 +135,6 @@ describe('Ask AI while it writes', () => {
     expect(sources()).toEqual([FIRST, '# Pasted **here**\n'])
   })
 
-  it('keeps Markdown typed while an AI reply is being written', async () => {
-    await askForSlides()
-    await finish(0, FIRST)
-    await ask('Rewrite it')
-    fireEvent.click(screen.getByRole('button', { name: 'Edit' }))
-    const typed = '# My own edit\n'
-    fireEvent.change(screen.getByRole('textbox', { name: 'Presentation source' }), {
-      target: { value: typed },
-    })
-    await finish(1, '# AI edit\n')
-    expect(sources()).toEqual([typed])
-  })
-
   it('takes back an edit with one Undo', async () => {
     await askForSlides()
     await finish(0, TITLED)

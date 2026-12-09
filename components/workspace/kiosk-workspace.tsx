@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { useTranslations } from 'next-intl'
 import { Keyboard } from 'lucide-react'
 import {
@@ -101,12 +101,7 @@ export function KioskWorkspace({
   const { index, at, slide, go, setIndex } = player
   const settings = useSettingsPanel()
   const canvas = useCanvas({ player, preview: tab === 'preview' })
-  const restartChat = () => {
-    setChatKey(k => k + 1)
-    setWriting(null)
-    setReplied(null)
-    setRequest(undefined)
-  }
+  const restartChat = () => setChatKey(k => k + 1)
   const library = useLibrary({
     example,
     blank,
@@ -119,11 +114,6 @@ export function KioskWorkspace({
     notice,
   })
   const { current, shared } = library
-  const slideTargetRef = useRef<string | null>(null)
-  useLayoutEffect(() => {
-    slideTargetRef.current = library.loaded && !shared ? current.id : null
-    sourceRef.current = source
-  }, [library.loaded, shared, current.id, source])
   const download = useDownload({
     presentation,
     name: current.name,
@@ -162,7 +152,6 @@ export function KioskWorkspace({
   const slideActions = useSlideActions({
     prompt: slidePrompt,
     sourceRef,
-    targetRef: slideTargetRef,
     onChange: change => changeRef.current(change),
     onNotice: notice,
   })
@@ -307,7 +296,7 @@ export function KioskWorkspace({
     }
     if (action === 'shareSafe') player.toggleSafe()
   }
-  useLayoutEffect(() => {
+  useEffect(() => {
     sourceRef.current = source
     undoRef.current = undo
     changeRef.current = changeSlide

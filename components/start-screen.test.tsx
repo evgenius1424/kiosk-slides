@@ -178,7 +178,6 @@ describe('start screen', () => {
     workspace({ freeDraft: true })
     fireEvent.change(topic(), { target: { value: 'Our onboarding' } })
     fireEvent.click(await screen.findByRole('button', { name: 'Make a free AI draft' }))
-    // A keyboard submit can bypass the disabled button while a request is pending.
     fireEvent.submit(topic().form!)
     expect(briefs).toHaveLength(1)
     expect(screen.getByRole('button', { name: 'Start blank' }).hasAttribute('disabled')).toBe(true)

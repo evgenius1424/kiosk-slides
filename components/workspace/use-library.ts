@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { sameApartFromStyle, withLastStyle } from '@/lib/last-style'
 import { parsePresentation } from '@/lib/presentation'
@@ -60,14 +60,13 @@ export function useLibrary({
   const openRef = useRef({ show, onStart })
   const baseRef = useRef(library)
   const latestRef = useRef({ library, source, shared })
-  useLayoutEffect(() => {
+  useEffect(() => {
     openRef.current = { show, onStart }
     latestRef.current = { library, source, shared }
   })
   const adopt = (next: Library) => {
-    const { library, source, shared } = latestRef.current
+    const { source, shared } = latestRef.current
     setLibrary(next)
-    if (!shared && library.current !== next.current) restartChat()
     const shown = next.items.find(p => p.id === next.current)
     if (!shared && shown && shown.source !== source)
       openRef.current.show(shown.source, location.hash)
@@ -201,26 +200,14 @@ export function useLibrary({
       label: t('toast.undo'),
       run: () => {
         const latest = latestRef.current
-        const currentTarget = latest.library.items.find(p => p.id === target.id)
-        const returnTo = reuse ? previous : latest.library.items.find(p => p.id === previous.id)
-        if (
-          latest.shared ||
-          latest.library.current !== target.id ||
-          latest.source !== value ||
-          !currentTarget ||
-          currentTarget.source !== value ||
-          currentTarget.name !== target.name ||
-          currentTarget.userNamed !== target.userNamed ||
-          !returnTo
-        )
-          return
+        if (latest.library.current !== target.id || latest.source !== value) return
         setLibrary(l => ({
-          current: returnTo.id,
+          current: previous.id,
           items: reuse
             ? l.items.map(p => (p.id === previous.id ? previous : p))
             : l.items.filter(p => p.id !== target.id),
         }))
-        show(returnTo.source)
+        show(previous.source)
         restartChat()
       },
     })

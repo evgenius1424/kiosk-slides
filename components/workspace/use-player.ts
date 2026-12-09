@@ -193,12 +193,10 @@ export function playerReducer(state: PlayerState, event: PlayerEvent): PlayerSta
       return landOn(state, Math.max(0, Math.min(event.count - 1, state.index + event.delta)), false)
     case 'settle':
       return landOn(state, event.count - 1, state.playing)
-    case 'tick': {
-      if (!state.playing || event.count <= 0) return state
-      const index = Math.min(state.index, event.count - 1)
-      if (index === event.count - 1 && !event.loop) return landOn(state, index, false)
-      return landOn(state, (index + 1) % event.count, true)
-    }
+    case 'tick':
+      if (!state.playing || !event.count) return state
+      if (state.index === event.count - 1 && !event.loop) return { ...state, playing: false }
+      return landOn(state, (state.index + 1) % event.count, true)
     case 'autoplay':
       return { ...state, playing: !state.playing }
     case 'stop':

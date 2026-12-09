@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
+import { useEffect, useRef, useState, type RefObject } from 'react'
 import { useTranslations } from 'next-intl'
 import { Check, ChevronDown, Settings2 } from 'lucide-react'
 import { Switch, SwitchThumb } from '@ui-sdk/react/switch'
@@ -82,12 +82,10 @@ export function SettingsPanel({
   const { safe, playing } = player
   const still = useReducedMotion() && transition !== 'none'
   const latest = useRef({ source, presentationId })
-  const fontIntent = useRef(0)
   const lastChange = useRef({ key: '', wrote: '' })
-  useLayoutEffect(() => {
-    if (latest.current.presentationId !== presentationId) fontIntent.current++
+  useEffect(() => {
     latest.current = { source, presentationId }
-  }, [source, presentationId])
+  })
   const fontText = JSON.stringify(presentation)
   useEffect(() => {
     if (!hidden) void loadFonts(fonts, look.extended, fontText)
@@ -104,9 +102,8 @@ export function SettingsPanel({
     set('tone', color === defaultTone(theme) ? undefined : toneName(color, theme))
   const setFont = async (id: string) => {
     const chosenFor = presentationId
-    const intent = ++fontIntent.current
     await loadFonts(fonts, look.extended, fontText)
-    if (fontIntent.current !== intent || latest.current.presentationId !== chosenFor) return
+    if (latest.current.presentationId !== chosenFor) return
     set('font', id === fonts[0].id ? undefined : id, latest.current.source)
   }
   const setShareSafe = (next: boolean) => {

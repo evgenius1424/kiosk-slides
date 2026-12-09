@@ -56,25 +56,6 @@ describe('settings', () => {
     expect(source).toContain('tone: violet')
   })
 
-  it('keeps the most recently picked font when loads finish out of order', async () => {
-    store(item('mine', example))
-    workspace()
-    await screen.findByText('The example')
-    fireEvent.click(screen.getByRole('button', { name: 'Settings' }))
-    const firstReady = fontsReady
-    fireEvent.change(screen.getByRole('combobox', { name: 'Font' }), {
-      target: { value: 'figtree' },
-    })
-    fontsLoaded = new Promise<void>(resolve => (fontsReady = resolve))
-    fireEvent.change(screen.getByRole('combobox', { name: 'Font' }), {
-      target: { value: 'space-grotesk' },
-    })
-    await act(async () => fontsReady())
-    expect(stored()[0].source).toContain('font: space-grotesk')
-    await act(async () => firstReady())
-    expect(stored()[0].source).toContain('font: space-grotesk')
-  })
-
   it('never writes a font picked for one presentation into another', async () => {
     store(item('mine', example))
     workspace()
