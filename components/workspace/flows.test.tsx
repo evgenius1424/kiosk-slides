@@ -248,6 +248,16 @@ describe('undo and redo', () => {
     expect(shownSlide()).toContain('Four')
   })
 
+  it('does not discard subsequent Markdown edits with an old paste Undo notice', async () => {
+    store(item('mine', example))
+    workspace()
+    await screen.findByText('The example')
+    paste('# Pasted **here**\n')
+    type('# Pasted and edited\n')
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
+    expect(stored().some(p => p.source === '# Pasted and edited\n')).toBe(true)
+  })
+
   it('takes back a paste from its notice while the pasted presentation is open', async () => {
     store(item('mine', example))
     workspace()

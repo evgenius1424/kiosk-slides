@@ -199,7 +199,8 @@ export function useLibrary({
     notice(t('toast.pasted', { name: target.name }), {
       label: t('toast.undo'),
       run: () => {
-        if (latestRef.current.library.current !== target.id) return
+        const latest = latestRef.current
+        if (latest.library.current !== target.id || latest.source !== value) return
         setLibrary(l => ({
           current: previous.id,
           items: reuse

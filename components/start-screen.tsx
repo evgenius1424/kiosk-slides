@@ -96,7 +96,8 @@ export function StartScreen({
   const local = online && status?.available
   const hasTopic = !!talk.topic.trim()
   const offerDraft =
-    freeDraft && online && !status?.available && (!draftNote || draftNote === 'failed')
+    drafting ||
+    (freeDraft && online && !status?.available && (!draftNote || draftNote === 'failed'))
 
   useEffect(() => topicRef.current?.focus(), [])
   useEffect(() => () => draftRef.current?.abort(), [])
@@ -200,6 +201,7 @@ export function StartScreen({
             className="start-body"
             onSubmit={e => {
               e.preventDefault()
+              if (drafting) return
               if (ready) make()
               else if (local) startConnect()
               else if (offerDraft) makeDraft()
@@ -238,12 +240,12 @@ export function StartScreen({
               onChange={length => update({ ...talk, length })}
             />
             <div className="start-actions">
-              {ready ? (
+              {!drafting && ready ? (
                 <button className="btn primary" type="submit" disabled={!hasTopic}>
                   <Sparkles size={14} />
                   {t('make')}
                 </button>
-              ) : local ? (
+              ) : !drafting && local ? (
                 <>
                   <button className="btn primary" type="submit" disabled={connecting}>
                     {connecting ? t('connecting') : t('connect')}

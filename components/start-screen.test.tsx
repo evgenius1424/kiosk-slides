@@ -178,6 +178,8 @@ describe('start screen', () => {
     workspace({ freeDraft: true })
     fireEvent.change(topic(), { target: { value: 'Our onboarding' } })
     fireEvent.click(await screen.findByRole('button', { name: 'Make a free AI draft' }))
+    fireEvent.submit(topic().form!)
+    expect(briefs).toHaveLength(1)
     expect(screen.getByRole('button', { name: 'Start blank' }).hasAttribute('disabled')).toBe(true)
     expect(screen.getByRole('button', { name: 'Open this example' }).hasAttribute('disabled')).toBe(
       true,
@@ -292,8 +294,9 @@ function streamedDraft() {
     if (event.type === 'outcome') controller?.close()
     return new Promise(resolve => setTimeout(resolve, 0))
   }
-  vi.stubGlobal('fetch', async (url: string) => {
+  vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
     if (url.includes('status')) return Response.json({ available: false, reason: 'Hosted.' })
+    if (url.includes('ai-draft')) briefs.push(JSON.parse(String(init?.body)).brief)
     return new Response(body)
   })
   return { send, text: (text: string) => send({ type: 'text', text }) }
