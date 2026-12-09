@@ -3,6 +3,15 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { Check, ChevronDown, Pencil, Plus, Trash2 } from 'lucide-react'
+import {
+  AlertDialog,
+  AlertDialogBackdrop,
+  AlertDialogClose,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogTitle,
+  createConfirm,
+} from '@ui-sdk/react/alert-dialog'
 import type { SavedPresentation } from '@/lib/presentations'
 
 type Props = {
@@ -18,6 +27,7 @@ export function PresentationMenu({ items, current, onOpen, onCreate, onRename, o
   const t = useTranslations('PresentationMenu')
   const [open, setOpen] = useState(false)
   const [editing, setEditing] = useState<string | null>(null)
+  const [confirmDelete] = useState(() => createConfirm<{ name: string }>())
   const rootRef = useRef<HTMLDivElement>(null)
   const buttonRef = useRef<HTMLButtonElement>(null)
   const openedByKeyboard = useRef(false)
@@ -109,8 +119,9 @@ export function PresentationMenu({ items, current, onOpen, onCreate, onRename, o
                     className="icon-btn"
                     aria-label={t('deleteItem', { name: item.name })}
                     title={t('delete')}
-                    onClick={() => {
-                      if (confirm(t('confirmDelete', { name: item.name }))) onDelete(item.id)
+                    onClick={async () => {
+                      close()
+                      if (await confirmDelete({ name: item.name })) onDelete(item.id)
                     }}
                   >
                     <Trash2 size={13} />
@@ -131,6 +142,28 @@ export function PresentationMenu({ items, current, onOpen, onCreate, onRename, o
           </button>
         </div>
       )}
+      <AlertDialog controller={confirmDelete.controller}>
+        <AlertDialogBackdrop className="sdk-backdrop" />
+        <AlertDialogContent<{ name: string }>
+          className="sdk-dialog confirm-dialog"
+          finalFocus={() => buttonRef.current}
+        >
+          {state => (
+            <>
+              <AlertDialogTitle>
+                {t('confirmDelete', { name: state.payload?.name ?? '' })}
+              </AlertDialogTitle>
+              <AlertDialogDescription>{t('confirmDeleteNote')}</AlertDialogDescription>
+              <div className="confirm-actions">
+                <AlertDialogClose className="btn">{t('cancel')}</AlertDialogClose>
+                <AlertDialogClose className="btn danger" value="confirm">
+                  {t('delete')}
+                </AlertDialogClose>
+              </div>
+            </>
+          )}
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   )
 }

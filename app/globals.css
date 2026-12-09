@@ -1,3 +1,4 @@
+@layer ui-sdk;
 @import 'tailwindcss';
 @custom-variant dark (&:is(.dark *));
 @theme inline {
@@ -22,6 +23,7 @@
   --border: #dddde2;
   --ring: #71717a;
   --surface: #fff;
+  --destructive: #dc2626;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
 }
 * {
@@ -96,7 +98,8 @@ a {
 :is(
   .slide-nav,
   .slide-menu button,
-  .download-popover button,
+  .download-popover [data-slot='menu-item'],
+  .search-item,
   .presentation-popover li,
   .presentation-new,
   .presentation-selector
@@ -190,6 +193,11 @@ a {
   background: var(--primary);
   color: var(--primary-foreground);
   border-color: var(--primary);
+}
+.danger {
+  background: var(--destructive);
+  color: #fff;
+  border-color: var(--destructive);
 }
 kbd {
   font:
@@ -481,15 +489,6 @@ kbd {
   opacity: 0.6;
   transition: opacity 200ms var(--ease-out);
 }
-.canvas-shell::before,
-.canvas-slide > * {
-  transition: opacity 200ms var(--ease-out);
-}
-.canvas-shell[data-settling]::before,
-.canvas-shell[data-settling] .canvas-slide > * {
-  opacity: 0;
-  transition: none;
-}
 .slide-nav.is-changing .thumbnail {
   opacity: 0.5;
   animation: slide-changing 1.2s ease-in-out infinite alternate;
@@ -512,20 +511,15 @@ kbd {
   box-shadow: 0 12px 45px #0002;
 }
 .slide-menu,
-.presentation-popover,
-.download-popover {
+.presentation-popover {
   transform-origin: top left;
   transition:
     opacity 150ms var(--ease-out),
     scale 150ms var(--ease-out);
 }
-.download-popover {
-  transform-origin: top right;
-}
 @starting-style {
   .slide-menu,
-  .presentation-popover,
-  .download-popover {
+  .presentation-popover {
     opacity: 0;
     scale: 0.97;
   }
@@ -636,6 +630,12 @@ kbd {
 .inspector-heading h2 {
   font-size: 18px;
   margin: 0;
+}
+.settings-note {
+  margin: 12px 0 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--muted-foreground);
 }
 .settings-section {
   padding: 22px 0;
@@ -1012,7 +1012,28 @@ kbd {
 .share-link .btn {
   flex-shrink: 0;
 }
-.workspace-dialog .share-note {
+.sdk-dialog.share-dialog {
+  width: min(520px, calc(100vw - 32px));
+  padding: 28px;
+}
+.sdk-dialog.share-dialog[data-presentation='sheet'] {
+  width: auto;
+  padding: 22px 20px calc(22px + env(safe-area-inset-bottom));
+}
+.sdk-dialog.share-dialog h2 {
+  font-size: 22px;
+}
+.share-dialog[data-presentation='sheet'] h2 {
+  font-size: 19px;
+}
+.share-dialog[data-presentation='sheet'] .share-link {
+  flex-direction: column;
+}
+.share-dialog[data-presentation='sheet'] .share-link :is(input, .btn) {
+  min-height: 46px;
+  font-size: 16px;
+}
+.share-dialog .share-note {
   font-size: 14px;
   text-align: center;
   margin: 14px 0 0;
@@ -1715,9 +1736,6 @@ html:has(.is-presenting .studio) {
     background: #0000000d;
   }
 }
-.download-menu {
-  position: relative;
-}
 .header-actions .download-chevron {
   width: 14px;
   height: 14px;
@@ -1725,35 +1743,205 @@ html:has(.is-presenting .studio) {
   opacity: 0.6;
 }
 .download-popover {
-  position: absolute;
-  top: calc(100% + 8px);
-  right: 0;
-  z-index: 40;
   width: 270px;
+  margin: 0;
   padding: 6px;
   background: var(--surface);
+  color: var(--foreground);
   border: 1px solid var(--border);
   border-radius: 10px;
   box-shadow: 0 12px 45px #0002;
+  outline: none;
 }
-.download-popover button {
+.download-popover [data-slot='menu-item'] {
   display: flex;
   align-items: flex-start;
   gap: 12px;
-  width: 100%;
   padding: 10px;
-  border: 0;
   border-radius: 6px;
-  background: none;
-  color: var(--foreground);
-  text-align: left;
+  cursor: default;
+  outline: none;
 }
-.download-popover button:focus-visible {
+.download-popover [data-highlighted] {
   background: var(--muted);
 }
-@media (hover: hover) and (pointer: fine) {
-  .download-popover button:hover {
-    background: var(--muted);
+.download-popover[data-presentation='sheet'] {
+  width: auto;
+  padding: 8px 8px calc(8px + env(safe-area-inset-bottom));
+  border-radius: 14px 14px 0 0;
+}
+.download-popover[data-presentation='sheet'] [data-slot='menu-item'] {
+  padding: 14px 12px;
+}
+.download-popover,
+.sdk-dialog {
+  transform-origin: var(--transform-origin, center);
+  transition:
+    opacity 150ms var(--ease-out),
+    scale 150ms var(--ease-out);
+}
+:is(.download-popover, .sdk-dialog):is([data-starting-style], [data-ending-style]) {
+  opacity: 0;
+  scale: 0.97;
+}
+:is(.download-popover, .sdk-dialog)[data-presentation='sheet'] {
+  scale: 1;
+  opacity: 1;
+}
+.sdk-backdrop {
+  position: fixed;
+  inset: 0;
+  background: #18181b40;
+  transition: opacity 150ms var(--ease-out);
+}
+.sdk-backdrop:is([data-starting-style], [data-ending-style]) {
+  opacity: 0;
+}
+.sdk-dialog {
+  width: min(400px, calc(100vw - 32px));
+  padding: 22px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--foreground);
+  box-shadow: 0 24px 60px #0003;
+  outline: none;
+}
+.sdk-dialog:not([data-presentation='sheet']) {
+  position: fixed;
+  inset: 0;
+  height: fit-content;
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+}
+.sdk-dialog[data-presentation='sheet'] {
+  width: auto;
+  border-radius: 14px 14px 0 0;
+  padding-bottom: calc(22px + env(safe-area-inset-bottom));
+}
+.sdk-dialog h2 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+  text-wrap: balance;
+}
+.sdk-dialog p {
+  margin: 8px 0 0;
+  color: var(--muted-foreground);
+  font-size: 14px;
+  text-wrap: pretty;
+}
+.confirm-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 20px;
+}
+.search-dialog {
+  width: min(560px, calc(100vw - 32px));
+  padding: 0;
+  overflow: hidden;
+}
+.search-dialog:not([data-presentation='sheet']) {
+  top: min(14vh, 120px);
+  margin-top: 0;
+}
+.search-field {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 14px;
+  border-bottom: 1px solid var(--border);
+  color: var(--muted-foreground);
+}
+.search-field input {
+  flex: 1;
+  min-width: 0;
+  height: 48px;
+  border: 0;
+  background: none;
+  color: var(--foreground);
+  font-size: 15px;
+  outline: none;
+}
+.search-field input::placeholder {
+  color: var(--muted-foreground);
+}
+.search-list {
+  max-height: min(380px, 55dvh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 6px;
+  scroll-padding: 6px;
+}
+.search-dialog[data-presentation='sheet'] .search-list {
+  max-height: min(380px, calc(var(--available-height, 60dvh) - 64px));
+}
+.search-group {
+  padding: 10px 10px 6px;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  font-weight: 500;
+}
+.search-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 38px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  cursor: default;
+  font-size: 14px;
+}
+.search-item[data-highlighted] {
+  background: var(--muted);
+}
+.search-item [data-slot='command-item-icon'] {
+  display: inline-flex;
+  color: var(--muted-foreground);
+}
+.search-item [data-slot='command-item-text'] {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.search-item mark {
+  background: none;
+  color: inherit;
+  font-weight: 600;
+}
+.search-number {
+  width: 18px;
+  flex-shrink: 0;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.search-hint {
+  margin-left: auto;
+  flex-shrink: 0;
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+.search-empty {
+  padding: 28px 16px;
+  color: var(--muted-foreground);
+  font-size: 14px;
+  text-align: center;
+}
+.search-empty:not([data-empty]) {
+  display: none;
+}
+.header-search kbd {
+  color: var(--muted-foreground);
+}
+@media (pointer: coarse) {
+  .search-field input {
+    font-size: 16px;
+  }
+  .search-dialog .search-hint:not(.search-number) {
+    display: none;
   }
 }
 .download-popover svg {

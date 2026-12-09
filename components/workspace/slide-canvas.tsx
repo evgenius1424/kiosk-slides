@@ -11,7 +11,7 @@ import {
 import { useTranslations } from 'next-intl'
 import { ChevronLeft, ChevronRight, Expand, X } from 'lucide-react'
 import { slideColors, type Presentation, type SlideLook } from '@/lib/presentation'
-import { SETTLE_MS, SWIPE, WHEEL, swipeDelta } from '@/lib/player'
+import { SWIPE, WHEEL, swipeDelta } from '@/lib/player'
 import { SlideView } from '../slide'
 import type { LaserControl } from './use-laser'
 import type { Player } from './use-player'
@@ -52,10 +52,6 @@ export function useCanvas({ player, preview }: { player: Player; preview: boolea
       clearTimeout(timer)
     }
   }, [move, preview, presenting])
-  useEffect(() => {
-    const target = ref.current
-    if (target) return hideWhileResizing(target)
-  }, [preview])
   useEffect(() => {
     const target = ref.current
     if (target) return refitOnResize(target)
@@ -211,23 +207,6 @@ function fits(frame: HTMLElement) {
   const style = getComputedStyle(content)
   const room = content.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom)
   return last.offsetTop + last.offsetHeight - first.offsetTop <= room + 0.5
-}
-
-function hideWhileResizing(target: HTMLElement) {
-  let measured = false
-  let timer: ReturnType<typeof setTimeout> | undefined
-  const observer = new ResizeObserver(() => {
-    if (!measured) return void (measured = true)
-    target.dataset.settling = ''
-    clearTimeout(timer)
-    timer = setTimeout(() => delete target.dataset.settling, SETTLE_MS)
-  })
-  observer.observe(target)
-  return () => {
-    observer.disconnect()
-    clearTimeout(timer)
-    delete target.dataset.settling
-  }
 }
 
 function onSwipe(target: HTMLElement, move: (delta: number) => void, vertical: boolean) {
