@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { sameApartFromStyle, withLastStyle } from '@/lib/last-style'
 import { parsePresentation } from '@/lib/presentation'
@@ -60,7 +60,7 @@ export function useLibrary({
   const openRef = useRef({ show, onStart })
   const baseRef = useRef(library)
   const latestRef = useRef({ library, source, shared })
-  useEffect(() => {
+  useLayoutEffect(() => {
     openRef.current = { show, onStart }
     latestRef.current = { library, source, shared }
   })
@@ -199,14 +199,27 @@ export function useLibrary({
     notice(t('toast.pasted', { name: target.name }), {
       label: t('toast.undo'),
       run: () => {
-        if (latestRef.current.library.current !== target.id) return
+        const latest = latestRef.current
+        const currentTarget = latest.library.items.find(p => p.id === target.id)
+        const returnTo = reuse ? previous : latest.library.items.find(p => p.id === previous.id)
+        if (
+          latest.shared ||
+          latest.library.current !== target.id ||
+          latest.source !== value ||
+          !currentTarget ||
+          currentTarget.source !== value ||
+          currentTarget.name !== target.name ||
+          currentTarget.userNamed !== target.userNamed ||
+          !returnTo
+        )
+          return
         setLibrary(l => ({
-          current: previous.id,
+          current: returnTo.id,
           items: reuse
             ? l.items.map(p => (p.id === previous.id ? previous : p))
             : l.items.filter(p => p.id !== target.id),
         }))
-        show(previous.source)
+        show(returnTo.source)
         restartChat()
       },
     })
