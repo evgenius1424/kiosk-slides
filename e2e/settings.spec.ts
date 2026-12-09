@@ -57,6 +57,22 @@ test('the brand can be renamed or hidden', async ({ page }) => {
   await expect(shownSlide(page).locator('.slide-brand')).toHaveCount(0)
 })
 
+test('settings switches respond to the keyboard and persist the choice', async ({ page }) => {
+  const settings = page.getByRole('complementary', { name: 'Presentation settings' })
+  const brand = settings.getByRole('switch', { name: 'Show brand' })
+  await brand.focus()
+  await page.keyboard.press('Space')
+  await expect(shownSlide(page).locator('.slide-brand')).toHaveCount(0)
+  expect((await stored(page))[0].source).toMatch(/^brand: none$/m)
+  await page.reload()
+  await expect(shownSlide(page).locator('.slide-brand')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Settings' }).click()
+  await expect(brand).not.toBeChecked()
+  await brand.focus()
+  await page.keyboard.press('Space')
+  await expect(shownSlide(page).locator('.slide-brand')).toBeVisible()
+})
+
 test('a new presentation starts in the style chosen last', async ({ page }) => {
   const settings = page.getByRole('complementary', { name: 'Presentation settings' })
   await settings.getByRole('button', { name: 'Violet tone' }).click()
