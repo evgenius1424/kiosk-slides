@@ -23,7 +23,10 @@ beforeEach(() => {
 describe('admission gate', () => {
   it('admits when the script says ok, keyed by a salted hash and never the raw address', async () => {
     redis.eval.mockResolvedValue('ok')
-    expect(await admit('203.0.113.7', 1)).toBeNull()
+    expect(await admit('203.0.113.7', 1)).toMatchObject({
+      visitor: expect.stringMatching(/^ai-draft:visitor:/),
+      ticket: expect.stringMatching(/:ticket:/),
+    })
     const [script, keys, args] = redis.eval.mock.calls[0]
     expect(script).toContain('INCR')
     expect(keys[0]).toBe(ENABLED_KEY)
@@ -73,19 +76,23 @@ describe('admission gate', () => {
     expect(await admit('203.0.113.7', 1)).toBe('disabled')
   })
 
-  it('gives the visitor one draft back on the same key admit counted', async () => {
+  it('releases only the ticket from that admission, once and within its window', async () => {
     redis.eval.mockResolvedValue('ok')
-    await admit('203.0.113.7', 1)
-    await release('203.0.113.7')
-    const [script, keys] = redis.eval.mock.calls[1]
-    expect(script).toContain('DECR')
-    expect(keys).toEqual([redis.eval.mock.calls[0][1][1]])
-  })
-
-  it('releases nothing without an address or a salt', async () => {
-    await release(null)
-    vi.stubEnv('IP_HASH_SALT', '')
-    await release('203.0.113.7')
-    expect(redis.eval).not.toHaveBeenCalled()
+    const admission = await admit('203.0.113.7', 1)
+    if (typeof admission === 'string') throw new Error('Expected admission')
+    const next = await admit('203.0.113.7', 1)
+    if (typeof next === 'string') throw new Error('Expected admission')
+    expect(next.ticket).not.toBe(admission.ticket)
+    await release(admission)
+    const [script, keys] = redis.eval.mock.calls[2]
+    expect(script).toContain("if redis.call('DEL', KEYS[2]) == 0 then return 0 end")
+    expect(script.indexOf("redis.call('DEL', KEYS[2])")).toBeLessThan(
+      script.indexOf("redis.call('DECR'"),
+    )
+    expect(keys).toEqual([admission.visitor, admission.ticket])
+    const [admitScript, admitKeys] = redis.eval.mock.calls[0]
+    expect(admitKeys[4]).toBe(admission.ticket)
+    expect(admitScript).toContain("redis.call('PTTL', KEYS[2])")
+    expect(admitScript).toContain("redis.call('SET', KEYS[5], '1', 'PX', ttl)")
   })
 })

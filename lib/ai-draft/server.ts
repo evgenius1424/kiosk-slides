@@ -16,10 +16,10 @@ export async function generateFreeDraft(
   signal: AbortSignal,
   onProgress: (progress: DraftProgress) => void = () => {},
 ): Promise<DraftOutcome> {
-  const limit = await admit(clientIp, RESERVE_CENTS_PER_DRAFT)
-  if (limit) {
+  const admission = await admit(clientIp, RESERVE_CENTS_PER_DRAFT)
+  if (typeof admission === 'string') {
     await record('blocked')
-    return { kind: 'limit', reason: limit }
+    return { kind: 'limit', reason: admission }
   }
   const replies: Reply[] = []
   const { event, source } = await write(brief, replies, signal, onProgress).catch(err => {
@@ -29,7 +29,7 @@ export async function generateFreeDraft(
   const sum = (key: 'inputTokens' | 'outputTokens') => replies.reduce((n, r) => n + r[key], 0)
   await record(event, sum('inputTokens'), sum('outputTokens'))
   if (event === 'success') return { kind: 'presentation', source }
-  await release(clientIp)
+  await release(admission)
   return { kind: event === 'invalid-output' ? 'invalid-output' : 'provider-failure' }
 }
 

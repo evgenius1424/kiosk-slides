@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 import { isIP } from 'node:net'
 import { Redis } from '@upstash/redis'
 import type { DraftLimit } from '.'
@@ -12,6 +12,8 @@ export type DraftEvent = 'blocked' | 'success' | 'invalid-output' | 'provider-fa
 
 const DAY = 24 * 60 * 60
 
+export type Admission = { visitor: string; ticket: string }
+
 const ADMIT = `
 if redis.call('GET', KEYS[1]) ~= '1' then return 'disabled' end
 if tonumber(redis.call('GET', KEYS[2]) or '0') >= tonumber(ARGV[7]) then return 'already-used' end
@@ -22,10 +24,13 @@ redis.call('INCR', KEYS[3])
 redis.call('EXPIRE', KEYS[3], ARGV[5])
 redis.call('INCRBY', KEYS[4], ARGV[2])
 redis.call('EXPIRE', KEYS[4], ARGV[6])
+local ttl = redis.call('PTTL', KEYS[2])
+if ttl > 0 then redis.call('SET', KEYS[5], '1', 'PX', ttl) end
 return 'ok'
 `
 
 const RELEASE = `
+if redis.call('DEL', KEYS[2]) == 0 then return 0 end
 if tonumber(redis.call('GET', KEYS[1]) or '0') > 1 then return redis.call('DECR', KEYS[1]) end
 return redis.call('DEL', KEYS[1])
 `
@@ -33,17 +38,18 @@ return redis.call('DEL', KEYS[1])
 export async function admit(
   clientIp: string | null,
   reserveCents: number,
-): Promise<DraftLimit | null> {
+): Promise<DraftLimit | Admission> {
   const visitor = visitorKey(clientIp)
   if (!visitor) {
     console.error('ai-draft: no valid client address or IP_HASH_SALT')
     return 'disabled'
   }
+  const ticket = `${visitor}:ticket:${randomUUID()}`
   const { day, month } = periods()
   try {
     const result = await Redis.fromEnv().eval<string[], string>(
       ADMIT,
-      [ENABLED_KEY, visitor, `ai-draft:day:${day}`, `ai-draft:reserved:${month}`],
+      [ENABLED_KEY, visitor, `ai-draft:day:${day}`, `ai-draft:reserved:${month}`, ticket],
       [
         String(DAILY_GLOBAL_LIMIT),
         String(reserveCents),
@@ -54,18 +60,16 @@ export async function admit(
         String(DAILY_VISITOR_LIMIT),
       ],
     )
-    return result === 'ok' ? null : isLimit(result) ? result : 'disabled'
+    return result === 'ok' ? { visitor, ticket } : isLimit(result) ? result : 'disabled'
   } catch (err) {
     console.error('ai-draft: admission failed', err)
     return 'disabled'
   }
 }
 
-export async function release(clientIp: string | null) {
-  const visitor = visitorKey(clientIp)
-  if (!visitor) return
+export async function release({ visitor, ticket }: Admission) {
   try {
-    await Redis.fromEnv().eval<string[], number>(RELEASE, [visitor], [])
+    await Redis.fromEnv().eval<string[], number>(RELEASE, [visitor, ticket], [])
   } catch (err) {
     console.error('ai-draft: release failed', err)
   }
