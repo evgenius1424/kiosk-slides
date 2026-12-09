@@ -65,6 +65,37 @@ describe('AI actions on a slide', () => {
     expect(text()).toBe(source)
   })
 
+  it('does not apply an AI reply to an identical slide in another presentation', async () => {
+    let finish!: (response: Response) => void
+    const pending = new Promise<Response>(resolve => (finish = resolve))
+    vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+      if (url.includes('status')) return Response.json(SIGNED_IN)
+      if (url.includes('models')) return Response.json({ models: [{ slug: 'm', name: 'M' }] })
+      requests.push(JSON.parse(String(init?.body)))
+      return pending
+    })
+    localStorage.setItem(
+      'kiosk-presentations',
+      JSON.stringify({
+        current: 'p',
+        items: [
+          { id: 'p', name: 'Plan', source, userNamed: true, updatedAt: 1 },
+          { id: 'q', name: 'Other', source, userNamed: true, updatedAt: 2 },
+        ],
+      }),
+    )
+    workspace()
+    await act(async () => fireEvent.click(action('Shorter')))
+    await vi.waitFor(() => expect(requests).toHaveLength(1))
+    fireEvent.click(document.querySelector('.presentation-selector')!)
+    fireEvent.click(screen.getByRole('button', { name: 'Other' }))
+    await act(async () => {
+      finish(new Response(JSON.stringify({ type: 'slides', markdown: '# Changed' }) + '\n'))
+    })
+    const stored = JSON.parse(localStorage.getItem('kiosk-presentations') || '{}')
+    expect(stored.items.map((item: { source: string }) => item.source)).toEqual([source, source])
+  })
+
   it('turns one slide into two with Split in two', async () => {
     signedIn('<slides>\n# Two A\n\n---\n\n# Two B\n</slides>')
     workspace()

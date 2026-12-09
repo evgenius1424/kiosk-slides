@@ -33,7 +33,7 @@ import {
 import { preferredModel } from './use-chatgpt'
 
 export type SlideChange = { source: string; index: number; count: number }
-type Job = { action: SlideAction; index: number; original: string }
+type Job = { action: SlideAction; index: number; original: string; target: string; source: string }
 
 const ICONS = {
   shorter: Minimize2,
@@ -46,11 +46,13 @@ const ICONS = {
 export function useSlideActions({
   prompt,
   sourceRef,
+  targetRef,
   onChange,
   onNotice,
 }: {
   prompt: string
   sourceRef: RefObject<string>
+  targetRef: RefObject<string | null>
   onChange: (change: SlideChange) => void
   onNotice: (message: string) => void
 }) {
@@ -58,9 +60,11 @@ export function useSlideActions({
   const [working, setWorking] = useState<Job | null>(null)
   const [pasting, setPasting] = useState<(Job & { prompt: string }) | null>(null)
   const modelsRef = useRef<ChatGPTModel[] | null>(null)
+  const activeJob = useRef<Job | null>(null)
   const apply = (job: Job, markdown: string) => {
+    if (targetRef.current !== job.target) return t('moved')
     const source = sourceRef.current
-    const at = findSlide(source, job.index, job.original)
+    const at = findSlide(source, job)
     if (at < 0) return t('moved')
     const next = replaceSlide(source, at, tidySlides(markdown))
     try {
@@ -72,23 +76,26 @@ export function useSlideActions({
     }
   }
   const run = async (action: SlideAction, index: number) => {
-    if (working) return
+    const target = targetRef.current
+    if (activeJob.current || !target) return
     const source = sourceRef.current
-    const job = { action, index, original: slideSource(source, index) }
-    const model = await aiModel(modelsRef)
-    if (!model) {
-      const text = slideCopyRequest(prompt, action, source, index)
-      setPasting({ ...job, prompt: text })
-      try {
-        await navigator.clipboard.writeText(text)
-        onNotice(t('copied'))
-      } catch {
-        onNotice(t('copyFailed'))
-      }
-      return
-    }
+    const job = { action, index, original: slideSource(source, index), target, source }
+    activeJob.current = job
     setWorking(job)
     try {
+      const model = await aiModel(modelsRef)
+      if (targetRef.current !== target) return onNotice(t('moved'))
+      if (!model) {
+        const text = slideCopyRequest(prompt, action, source, index)
+        setPasting({ ...job, prompt: text })
+        try {
+          await navigator.clipboard.writeText(text)
+          onNotice(t('copied'))
+        } catch {
+          onNotice(t('copyFailed'))
+        }
+        return
+      }
       const error = apply(job, await changeSlide({ action, source, index, model }))
       if (error) onNotice(error)
     } catch (err) {
@@ -100,6 +107,7 @@ export function useSlideActions({
             : (err as Error).message || t('failed'),
       )
     } finally {
+      activeJob.current = null
       setWorking(null)
     }
   }
@@ -375,9 +383,14 @@ async function aiModel(cache: RefObject<ChatGPTModel[] | null>) {
   }
 }
 
-function findSlide(source: string, index: number, original: string) {
-  if (slideSource(source, index) === original) return index
-  return slideLines(source).findIndex((_, i) => slideSource(source, i) === original)
+function findSlide(source: string, job: Job) {
+  if (source === job.source) return job.index
+  const matches = (text: string) =>
+    slideLines(text).flatMap((_, i) => (slideSource(text, i) === job.original ? [i] : []))
+  const before = matches(job.source)
+  const after = matches(source)
+  // After edits, identical slides cannot be distinguished reliably.
+  return before.length === 1 && after.length === 1 ? after[0] : -1
 }
 
 function tidySlides(markdown: string) {

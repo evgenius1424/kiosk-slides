@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { useTranslations } from 'next-intl'
 import { Keyboard } from 'lucide-react'
 import {
@@ -114,6 +114,11 @@ export function KioskWorkspace({
     notice,
   })
   const { current, shared } = library
+  const slideTargetRef = useRef<string | null>(null)
+  useLayoutEffect(() => {
+    slideTargetRef.current = library.loaded && !shared ? current.id : null
+    sourceRef.current = source
+  }, [library.loaded, shared, current.id, source])
   const download = useDownload({
     presentation,
     name: current.name,
@@ -152,6 +157,7 @@ export function KioskWorkspace({
   const slideActions = useSlideActions({
     prompt: slidePrompt,
     sourceRef,
+    targetRef: slideTargetRef,
     onChange: change => changeRef.current(change),
     onNotice: notice,
   })
