@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import {
   ArrowRight,
@@ -96,10 +96,17 @@ export function StartScreen({
   const local = online && status?.available
   const hasTopic = !!talk.topic.trim()
   const offerDraft =
-    freeDraft && online && !status?.available && (!draftNote || draftNote === 'failed')
+    drafting || (freeDraft && online && !status?.available && (!draftNote || draftNote === 'failed'))
 
   useEffect(() => topicRef.current?.focus(), [])
-  useEffect(() => () => draftRef.current?.abort(), [])
+  useLayoutEffect(
+    () => () => {
+      const active = draftRef.current
+      draftRef.current = null
+      active?.abort()
+    },
+    [],
+  )
   useEffect(() => {
     if (!onClose || drafting) return
     const escape = (event: KeyboardEvent) => {
@@ -125,14 +132,18 @@ export function StartScreen({
     onMake(talkRequest(talk))
   }
   const makeDraft = async () => {
+    if (draftRef.current) return
     if (!hasTopic) return topicRef.current?.focus()
+    const controller = new AbortController()
+    draftRef.current = controller
     setDraftState('drafting')
     setWritten(null)
-    draftRef.current = new AbortController()
-    const outcome = await requestDraft(talkRequest(talk), draftRef.current.signal, text =>
-      setWritten(shown => nextWritten(shown, text)),
-    ).catch(() => null)
-    if (!outcome) return
+    const outcome = await requestDraft(talkRequest(talk), controller.signal, text => {
+      if (draftRef.current === controller && !controller.signal.aborted)
+        setWritten(shown => nextWritten(shown, text))
+    }).catch(() => ({ kind: 'provider-failure' }) as const)
+    if (draftRef.current !== controller || controller.signal.aborted) return
+    draftRef.current = null
     setWritten(null)
     if (outcome.kind === 'presentation') {
       setDraftState('idle')
@@ -145,6 +156,7 @@ export function StartScreen({
     connect()
   }
   const copy = async () => {
+    if (draftRef.current) return
     const text = requestPrompt(prompt, talk)
     setCopied({ text, failed: false })
     try {
@@ -200,6 +212,7 @@ export function StartScreen({
             className="start-body"
             onSubmit={e => {
               e.preventDefault()
+              if (draftRef.current) return
               if (ready) make()
               else if (local) startConnect()
               else if (offerDraft) makeDraft()
@@ -238,12 +251,12 @@ export function StartScreen({
               onChange={length => update({ ...talk, length })}
             />
             <div className="start-actions">
-              {ready ? (
+              {!drafting && ready ? (
                 <button className="btn primary" type="submit" disabled={!hasTopic}>
                   <Sparkles size={14} />
                   {t('make')}
                 </button>
-              ) : local ? (
+              ) : !drafting && local ? (
                 <>
                   <button className="btn primary" type="submit" disabled={connecting}>
                     {connecting ? t('connecting') : t('connect')}
