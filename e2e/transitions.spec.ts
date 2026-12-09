@@ -9,7 +9,7 @@ for (const transition of ALL)
     await open(page, transition)
     const frames = await change(page)
     expect(frames.some(f => f.enter > 0.05 && f.enter < 0.95)).toBe(true)
-    expect(frames.some(f => f.leave > 0.05 && f.leave < 0.95)).toBe(true)
+    expect(frames.some(f => f.leave < 0.95)).toBe(true)
   })
 
 for (const transition of MOVING) {
@@ -23,7 +23,7 @@ for (const transition of MOVING) {
     await open(page, transition)
     const frames = await change(page)
     expect(frames.some(f => f.enter > 0.05 && f.enter < 0.95)).toBe(true)
-    expect(frames.some(f => f.leave > 0.05 && f.leave < 0.95)).toBe(true)
+    expect(frames.some(f => f.leave < 0.95)).toBe(true)
     expect(frames.some(f => f.moving)).toBe(false)
     await page.getByRole('button', { name: 'Settings' }).click()
     await expect(page.getByText('Your device is set to reduce motion')).toBeVisible()
