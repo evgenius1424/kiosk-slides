@@ -31,7 +31,7 @@ test('runs an action from search and closes on Escape', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Make yourself at home.' })).toBeVisible()
   await page.keyboard.press('Escape')
   await page.keyboard.press('ControlOrMeta+k')
-  await expect(page.getByRole('dialog', { name: 'Search' })).toBeVisible()
+  await expect(page.getByRole('combobox')).toBeFocused()
   await page.keyboard.press('Escape')
   await expect(page.getByRole('dialog', { name: 'Search' })).toBeHidden()
 })
