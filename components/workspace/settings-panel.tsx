@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type RefObject } from 'react'
 import { useTranslations } from 'next-intl'
 import { Check, ChevronDown, Settings2 } from 'lucide-react'
+import { Switch, SwitchThumb } from '@ui-sdk/react/switch'
 import {
   DEFAULT_BRAND,
   DEFAULT_TRANSITION,
@@ -302,15 +303,13 @@ function Toggle({
   label: string
 }) {
   return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={checked}
+    <Switch
+      checked={checked}
       aria-label={label}
       className={`toggle ${checked ? 'on' : ''}`}
-      onClick={onChange}
+      onCheckedChange={onChange}
     >
-      <span />
-    </button>
+      <SwitchThumb />
+    </Switch>
   )
 }
