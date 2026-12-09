@@ -1,0 +1,214 @@
+import { chromium, firefox, webkit, devices } from '@playwright/test'
+
+const target = process.env.BROWSER || 'chromium'
+const engines = { chromium, firefox, webkit, chrome: chromium, msedge: chromium }
+const engine = engines[target]
+if (!engine) throw new Error('Unknown browser: ' + target)
+const channel = ['chrome', 'msedge'].includes(target) ? target : undefined
+const baseURL = process.env.BASE_URL || 'http://127.0.0.1:3000'
+const samples = Number(process.env.SAMPLES || 20)
+
+function percentile(values, p) {
+  const sorted = [...values].sort((a, b) => a - b)
+  return Math.round(sorted[Math.max(0, Math.ceil(p * sorted.length) - 1)] * 10) / 10
+}
+
+function summarize(values) {
+  return {
+    samples: values.length,
+    p50: percentile(values, 0.5),
+    p95: percentile(values, 0.95),
+    max: percentile(values, 1),
+  }
+}
+
+function title(i) {
+  return 'Benchmark slide ' + String(i).padStart(3, '0')
+}
+
+function fixture(count) {
+  return Array.from(
+    { length: count },
+    (_, i) => '# ' + title(i + 1) + '\n\n- One idea\n- A second point\n- A third point\n',
+  ).join('\n---\n\n')
+}
+
+async function measure(page, action, selector, expected, event = 'click', value = false) {
+  await page.evaluate(
+    ({ selector, expected, event, value }) => {
+      window.__kioskBenchmark = new Promise((resolve, reject) => {
+        let frame = 0
+        const timeout = setTimeout(() => {
+          document.removeEventListener(event, start, true)
+          cancelAnimationFrame(frame)
+          reject(new Error('No visible response: ' + selector + ' ' + expected))
+        }, 5000)
+        function start() {
+          const began = performance.now()
+          function poll() {
+            const node = document.querySelector(selector)
+            const actual = value ? node?.value : node?.textContent
+            if (node?.getClientRects().length && (expected === null || actual?.includes(expected))) {
+              frame = requestAnimationFrame(() => {
+                clearTimeout(timeout)
+                resolve(performance.now() - began)
+              })
+            } else {
+              frame = requestAnimationFrame(poll)
+            }
+          }
+          frame = requestAnimationFrame(poll)
+        }
+        document.addEventListener(event, start, { capture: true, once: true })
+      })
+      // Attach a handler immediately; the driver reads the original promise after the action.
+      window.__kioskBenchmark.catch(() => {})
+    },
+    { selector, expected, event, value },
+  )
+  await action()
+  return page.evaluate(() => window.__kioskBenchmark)
+}
+
+async function run(browser, profile, count) {
+  const context = await browser.newContext(profile.options)
+  try {
+    const source = fixture(count)
+    await context.addInitScript(
+      ({ source }) => {
+        if (!localStorage.getItem('kiosk-presentations')) {
+          localStorage.setItem(
+            'kiosk-presentations',
+            JSON.stringify({
+              current: 'benchmark',
+              items: [
+                {
+                  id: 'benchmark',
+                  name: 'Benchmark',
+                  source,
+                  userNamed: true,
+                  updatedAt: 1,
+                },
+              ],
+            }),
+          )
+        }
+      },
+      { source },
+    )
+    const page = await context.newPage()
+    const started = Date.now()
+    await page.goto(baseURL)
+    await page.locator('.workspace:not(.is-loading)').waitFor()
+    await page.locator('.canvas-slide:not(.kt-leave)').getByText(title(1)).waitFor()
+    const readyMs = Date.now() - started
+    await page.evaluate(() => document.fonts.ready.then(() => undefined))
+
+    const next = page.getByRole('button', { name: 'Next slide', exact: true })
+    const previous = page.getByRole('button', { name: 'Previous slide', exact: true })
+    const slideTimes = []
+    const searchTimes = []
+    const editTimes = []
+    const skipped = []
+
+    if (await next.isVisible()) {
+      await page.evaluate(() => {
+        window.__kioskFrames = []
+        let last = performance.now()
+        function sample(now) {
+          window.__kioskFrames.push(now - last)
+          last = now
+          window.__kioskFrame = requestAnimationFrame(sample)
+        }
+        window.__kioskFrame = requestAnimationFrame(sample)
+      })
+      for (let i = 0; i < samples; i++) {
+        const forward = i % 2 === 0
+        slideTimes.push(
+          await measure(
+            page,
+            () => (forward ? next : previous).click(),
+            '.canvas-slide:not(.kt-leave)',
+            title(forward ? 2 : 1),
+          ),
+        )
+        await page.waitForTimeout(300)
+      }
+    } else {
+      skipped.push('slide navigation: buttons hidden')
+    }
+
+    const frames = await page.evaluate(() => {
+      cancelAnimationFrame(window.__kioskFrame)
+      return (window.__kioskFrames || []).slice(1)
+    })
+    const search = page.getByRole('button', { name: 'Search', exact: true })
+    if (await search.isVisible()) {
+      for (let i = 0; i < samples; i++) {
+        searchTimes.push(
+          await measure(page, () => search.click(), 'input[aria-label="Search"]', null),
+        )
+        await page.keyboard.press('Escape')
+        await page.locator('input[aria-label="Search"]').waitFor({ state: 'hidden' })
+      }
+    } else {
+      skipped.push('search: button hidden')
+    }
+
+    const edit = page.getByRole('button', { name: 'Edit', exact: true })
+    if (await edit.isVisible()) {
+      await edit.click()
+      const textarea = page.getByRole('textbox', { name: 'Presentation source' })
+      await textarea.focus()
+      await textarea.press('Control+Home')
+      await textarea.press('End')
+      for (let i = 0; i < samples; i++) {
+        const expected = title(1) + 'x'.repeat(i + 1)
+        editTimes.push(
+          await measure(
+            page,
+            () => textarea.press('x'),
+            'textarea[aria-label="Presentation source"]',
+            expected,
+            'keydown',
+            true,
+          ),
+        )
+      }
+    } else {
+      skipped.push('editing: button hidden')
+    }
+
+    return {
+      browser: target,
+      version: browser.version(),
+      profile: profile.name,
+      slides: count,
+      readyMs,
+      navigationMs: slideTimes.length ? summarize(slideTimes) : null,
+      searchOpenMs: searchTimes.length ? summarize(searchTimes) : null,
+      typingMs: editTimes.length ? summarize(editTimes) : null,
+      navigationFrameIntervalMs: frames.length ? summarize(frames) : null,
+      framesOver25Ms: frames.filter(ms => ms > 25).length,
+      frameCount: frames.length,
+      skipped,
+    }
+  } finally {
+    await context.close()
+  }
+}
+
+const profiles = [{ name: 'desktop', options: { viewport: { width: 1440, height: 900 } } }]
+if (target === 'chromium') profiles.push({ name: 'mobile-emulated', options: devices['Pixel 7'] })
+if (target === 'webkit') profiles.push({ name: 'mobile-emulated', options: devices['iPhone 13'] })
+
+const browser = await engine.launch({ channel })
+try {
+  for (const profile of profiles) {
+    for (const count of [10, 50, 100]) {
+      console.log(JSON.stringify(await run(browser, profile, count)))
+    }
+  }
+} finally {
+  await browser.close()
+}
