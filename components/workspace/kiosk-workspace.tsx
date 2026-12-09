@@ -79,7 +79,7 @@ export function KioskWorkspace({
   const empty = useMemo(() => ({ ...parsePresentation(blank), slides: [] }), [blank])
   const presentation = live.presentation ?? empty
   const { slides, theme, tone: accent } = presentation
-  const look = presentationLook(presentation)
+  const look = useMemo(() => presentationLook(presentation), [presentation])
   const [tab, setTab] = useState<Tab>('preview')
   const [sidebar, setSidebar] = useState(true)
   const [modal, setModal] = useState<HelpTopic | null>(null)
@@ -301,7 +301,7 @@ export function KioskWorkspace({
     undoRef.current = undo
     changeRef.current = changeSlide
   })
-  const fontText = JSON.stringify(presentation)
+  const fontText = useMemo(() => JSON.stringify(presentation), [presentation])
   useEffect(() => {
     if (tab === 'preview') return
     const font = [findFont(look.font)]
