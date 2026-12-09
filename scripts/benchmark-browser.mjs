@@ -49,7 +49,9 @@ async function measure(page, action, selector, expected, event = 'click', value 
           function poll() {
             const node = document.querySelector(selector)
             const actual = value ? node?.value : node?.getAttribute('aria-label')
-            if (node?.getClientRects().length && (expected === null || actual?.includes(expected))) {
+            const visible = node?.getClientRects().length
+            const matches = expected === null || actual?.includes(expected)
+            if (visible && matches) {
               frame = requestAnimationFrame(() => {
                 clearTimeout(timeout)
                 resolve(performance.now() - began)
@@ -99,9 +101,8 @@ async function run(browser, profile, count) {
       { source },
     )
     const page = await context.newPage()
-    await page.route('**/api/chatgpt/status', route =>
-      route.fulfill({ json: { available: false } }),
-    )
+    const offlineStatus = { available: false }
+    await page.route('**/api/chatgpt/status', route => route.fulfill({ json: offlineStatus }))
     const started = Date.now()
     await page.goto(baseURL)
     await page.locator('.workspace:not(.is-loading)').waitFor()
