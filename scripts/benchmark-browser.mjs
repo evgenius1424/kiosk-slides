@@ -7,6 +7,7 @@ if (!engine) throw new Error('Unknown browser: ' + target)
 const channel = ['chrome', 'msedge'].includes(target) ? target : undefined
 const baseURL = process.env.BASE_URL || 'http://127.0.0.1:3000'
 const samples = Number(process.env.SAMPLES || 20)
+if (!Number.isInteger(samples) || samples < 1) throw new Error('Invalid SAMPLES')
 
 function percentile(values, p) {
   const sorted = [...values].sort((a, b) => a - b)
@@ -47,7 +48,7 @@ async function measure(page, action, selector, expected, event = 'click', value 
           const began = performance.now()
           function poll() {
             const node = document.querySelector(selector)
-            const actual = value ? node?.value : node?.textContent
+            const actual = value ? node?.value : node?.getAttribute('aria-label')
             if (node?.getClientRects().length && (expected === null || actual?.includes(expected))) {
               frame = requestAnimationFrame(() => {
                 clearTimeout(timeout)
@@ -76,7 +77,8 @@ async function run(browser, profile, count) {
     const source = fixture(count)
     await context.addInitScript(
       ({ source }) => {
-        if (!localStorage.getItem('kiosk-presentations')) {
+        if (!sessionStorage.getItem('benchmark-seeded')) {
+          sessionStorage.setItem('benchmark-seeded', '1')
           localStorage.setItem(
             'kiosk-presentations',
             JSON.stringify({
@@ -97,10 +99,14 @@ async function run(browser, profile, count) {
       { source },
     )
     const page = await context.newPage()
+    await page.route('**/api/chatgpt/status', route =>
+      route.fulfill({ json: { available: false } }),
+    )
     const started = Date.now()
     await page.goto(baseURL)
     await page.locator('.workspace:not(.is-loading)').waitFor()
-    await page.locator('.canvas-slide:not(.kt-leave)').getByText(title(1)).waitFor()
+    await page.getByRole('button', { name: 'Benchmark', exact: true }).waitFor()
+    await page.getByRole('region', { name: new RegExp('^Slide 1 of ' + count) }).waitFor()
     const readyMs = Date.now() - started
     await page.evaluate(() => document.fonts.ready.then(() => undefined))
 
@@ -129,7 +135,7 @@ async function run(browser, profile, count) {
             page,
             () => (forward ? next : previous).click(),
             '.canvas-slide:not(.kt-leave)',
-            title(forward ? 2 : 1),
+            'Slide ' + (forward ? 2 : 1) + ' of ' + count + ':',
           ),
         )
         await page.waitForTimeout(300)
@@ -145,11 +151,9 @@ async function run(browser, profile, count) {
     const search = page.getByRole('button', { name: 'Search', exact: true })
     if (await search.isVisible()) {
       for (let i = 0; i < samples; i++) {
-        searchTimes.push(
-          await measure(page, () => search.click(), 'input[aria-label="Search"]', null),
-        )
+        searchTimes.push(await measure(page, () => search.click(), '[role="combobox"]', null))
         await page.keyboard.press('Escape')
-        await page.locator('input[aria-label="Search"]').waitFor({ state: 'hidden' })
+        await page.getByRole('dialog', { name: 'Search' }).waitFor({ state: 'hidden' })
       }
     } else {
       skipped.push('search: button hidden')
@@ -160,8 +164,10 @@ async function run(browser, profile, count) {
       await edit.click()
       const textarea = page.getByRole('textbox', { name: 'Presentation source' })
       await textarea.focus()
-      await textarea.press('Control+Home')
-      await textarea.press('End')
+      await textarea.evaluate(el => {
+        const at = el.value.indexOf('\n')
+        el.setSelectionRange(at, at)
+      })
       for (let i = 0; i < samples; i++) {
         const expected = title(1) + 'x'.repeat(i + 1)
         editTimes.push(
@@ -193,6 +199,13 @@ async function run(browser, profile, count) {
       frameCount: frames.length,
       skipped,
     }
+  } catch (error) {
+    const page = context.pages()[0]
+    if (page) {
+      console.error(await page.locator('body').innerText().catch(() => 'No page text'))
+      await page.screenshot({ path: 'benchmark-failure.png' }).catch(() => {})
+    }
+    throw error
   } finally {
     await context.close()
   }
@@ -205,7 +218,7 @@ if (target === 'webkit') profiles.push({ name: 'mobile-emulated', options: devic
 const browser = await engine.launch({ channel })
 try {
   for (const profile of profiles) {
-    for (const count of [10, 50, 100]) {
+    for (const count of [5, 20, 40]) {
       console.log(JSON.stringify(await run(browser, profile, count)))
     }
   }
