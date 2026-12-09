@@ -167,10 +167,10 @@ describe('reduced motion', () => {
   it('keeps each transition as a fade without movement on the site and in downloads', () => {
     const reduced = /@media\(prefers-reduced-motion:reduce\)\{(.*)\}/.exec(slideStyles)?.[1] ?? ''
     expect(reduced).toContain(
-      '[data-transition=gentle] .kt-enter{animation:kt-fade-in .7s cubic-bezier(.16,1,.3,1) .18s both!important}',
+      '[data-transition=gentle] .kt-enter{animation:kt-fade-in .6s cubic-bezier(.23,1,.32,1) .04s both!important}',
     )
     expect(reduced).toContain(
-      '[data-transition=slide] .kt-leave{animation:kt-fade-out .32s cubic-bezier(.4,0,1,1) both!important}',
+      '[data-transition=slide] .kt-leave{animation:kt-fade-out .26s cubic-bezier(.23,1,.32,1) both!important}',
     )
     expect(reduced).toContain('[data-transition=share] .kt-leave{visibility:hidden}')
     expect(reduced).not.toMatch(/kt-(rise|sink|slide)/)
