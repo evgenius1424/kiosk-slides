@@ -10,6 +10,7 @@ export type HelpTopic = 'help' | 'format'
 
 const BASICS = ['newSlide', 'heading', 'highlight', 'text', 'extras'] as const
 const SHORTCUTS = [
+  'search',
   'next',
   'previous',
   'autoplay',

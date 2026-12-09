@@ -33,23 +33,24 @@ test('renames a presentation', async ({ page }) => {
 })
 
 test('deletes a presentation after confirming', async ({ page }) => {
-  page.once('dialog', dialog => dialog.accept())
   await (
     await menu(page, 'Three slides')
   )
     .getByRole('button', { name: 'Delete Three slides' })
     .click()
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Delete' }).click()
   await expect(slideList(page)).toHaveCount(1)
   expect((await stored(page)).map(p => p.id)).toEqual(['other'])
 })
 
 test('keeps a presentation when the delete is cancelled', async ({ page }) => {
-  page.once('dialog', dialog => dialog.dismiss())
   await (
     await menu(page, 'Three slides')
   )
     .getByRole('button', { name: 'Delete Three slides' })
     .click()
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Cancel' }).click()
+  await expect(page.getByRole('alertdialog')).toBeHidden()
   expect(await stored(page)).toHaveLength(2)
 })
 

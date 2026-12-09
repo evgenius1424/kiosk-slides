@@ -2,9 +2,21 @@
 
 import type { RefObject } from 'react'
 import { useTranslations } from 'next-intl'
-import { Code2, Layers2, Monitor, Play, Plus, Settings2, Share2, Sparkles } from 'lucide-react'
+import {
+  Code2,
+  Layers2,
+  Monitor,
+  Play,
+  Plus,
+  Search,
+  Settings2,
+  Share2,
+  Sparkles,
+} from 'lucide-react'
 import { DownloadMenu, type DownloadFormat } from '../download-menu'
 import { PresentationMenu } from '../presentation-menu'
+import { DialogShortcut, DialogTrigger } from '@ui-sdk/react/dialog'
+import type { SearchController } from './search-menu'
 import type { useLibrary } from './use-library'
 
 export type Tab = 'preview' | 'markdown' | 'chat'
@@ -17,6 +29,8 @@ export function WorkspaceHeader({
   hasSlides,
   downloading,
   onCreate,
+  search,
+  searchDisabled,
   onSettings,
   onShare,
   onDownload,
@@ -29,6 +43,8 @@ export function WorkspaceHeader({
   hasSlides: boolean
   downloading: boolean
   onCreate: () => void
+  search: SearchController
+  searchDisabled: boolean
   onSettings: () => void
   onShare: () => void
   onDownload: (format: DownloadFormat) => void
@@ -71,19 +87,30 @@ export function WorkspaceHeader({
         />
       )}
       <div className="header-actions">
+        <DialogTrigger
+          controller={search}
+          shortcut="mod+k"
+          disabled={searchDisabled}
+          className="btn header-search"
+          aria-label={t('search')}
+          title={t('searchHint')}
+        >
+          <Search size={16} />
+          <DialogShortcut render={<kbd />} />
+        </DialogTrigger>
+        <button
+          ref={settingsRef}
+          className="btn"
+          aria-label={t('settings')}
+          aria-expanded={settingsOpen}
+          aria-controls="presentation-settings"
+          onClick={onSettings}
+        >
+          <Settings2 size={16} />
+          <span>{t('settings')}</span>
+        </button>
         {!shared && (
           <>
-            <button
-              ref={settingsRef}
-              className="btn"
-              aria-label={t('settings')}
-              aria-expanded={settingsOpen}
-              aria-controls="presentation-settings"
-              onClick={onSettings}
-            >
-              <Settings2 size={16} />
-              <span>{t('settings')}</span>
-            </button>
             <button
               className="btn"
               aria-label={t('share')}

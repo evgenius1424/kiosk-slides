@@ -33,6 +33,8 @@
     },
     "share": "Share",
     "shareHint": "Send these slides as a link",
+    "search": "Search",
+    "searchHint": "Find a slide, a presentation or an action",
     "preparing": "Preparing…",
     "present": "Present",
     "tabs": {
@@ -174,6 +176,7 @@
   },
   "Settings": {
     "title": "Presentation settings",
+    "viewOnly": "Changes show only on this screen until you keep a copy.",
     "look": "Look",
     "theme": "Theme",
     "tone": "Tone",
@@ -295,6 +298,10 @@
         "name": "First / last slide",
         "keys": "<kbd>Home</kbd> / <kbd>End</kbd>"
       },
+      "search": {
+        "name": "Find a slide, a presentation or an action",
+        "keys": "<kbd>Ctrl</kbd> / <kbd>⌘</kbd> <kbd>K</kbd>"
+      },
       "tidy": {
         "name": "Clean up the text while editing",
         "keys": "<kbd>Ctrl</kbd> / <kbd>⌘</kbd> <kbd>S</kbd>"
@@ -327,6 +334,29 @@
     "note": "Scroll over the canvas to move one slide at a time. Click the presentation or navigate to pause autoplay. Presentations are saved in this browser; switch or create them from the menu at the top.",
     "close": "Close dialog"
   },
+  "Search": {
+    "title": "Search",
+    "description": "Find a slide, a presentation or an action",
+    "placeholder": "Find a slide, a presentation or an action…",
+    "empty": "Nothing found",
+    "slides": "Slides",
+    "actions": "Actions",
+    "presentations": "Other presentations",
+    "current": "Showing",
+    "action": {
+      "present": "Present",
+      "preview": "Preview",
+      "edit": "Edit the text",
+      "ask": "Ask AI",
+      "addSlide": "Add a slide",
+      "create": "New presentation",
+      "settings": "Settings",
+      "share": "Share a link",
+      "downloadHtml": "Download as a web page",
+      "downloadPdf": "Download as a PDF",
+      "help": "Shortcuts and help"
+    }
+  },
   "PresentationMenu": {
     "title": "Presentations",
     "savedHere": "Saved in this browser",
@@ -334,7 +364,9 @@
     "renameItem": "Rename {name}",
     "delete": "Delete",
     "deleteItem": "Delete {name}",
-    "confirmDelete": "Delete “{name}”? This can’t be undone.",
+    "confirmDelete": "Delete “{name}”?",
+    "confirmDeleteNote": "It’s saved only in this browser, so this can’t be undone.",
+    "cancel": "Cancel",
     "new": "New presentation",
     "nameField": "Presentation name"
   },
