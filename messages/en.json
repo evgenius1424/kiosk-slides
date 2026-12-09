@@ -438,6 +438,7 @@
       "noModels": "No ChatGPT models are available for this account.",
       "signOutUnconfirmed": "Signed out here, but ChatGPT didn’t confirm it. You can also disconnect Kiosk Slides in ChatGPT settings.",
       "stopped": "Generation stopped.",
+      "presentationChanged": "The presentation changed while AI was writing, so your edits were kept.",
       "requestFailed": "The request failed ({status}). Try again.",
       "offline": "Ask AI needs a connection. Check the internet and try again."
     }

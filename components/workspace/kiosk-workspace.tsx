@@ -101,7 +101,12 @@ export function KioskWorkspace({
   const { index, at, slide, go, setIndex } = player
   const settings = useSettingsPanel()
   const canvas = useCanvas({ player, preview: tab === 'preview' })
-  const restartChat = () => setChatKey(k => k + 1)
+  const restartChat = () => {
+    setChatKey(k => k + 1)
+    setWriting(null)
+    setReplied(null)
+    setRequest(undefined)
+  }
   const library = useLibrary({
     example,
     blank,
@@ -302,7 +307,7 @@ export function KioskWorkspace({
     }
     if (action === 'shareSafe') player.toggleSafe()
   }
-  useEffect(() => {
+  useLayoutEffect(() => {
     sourceRef.current = source
     undoRef.current = undo
     changeRef.current = changeSlide

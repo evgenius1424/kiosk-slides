@@ -65,8 +65,9 @@ export function useLibrary({
     latestRef.current = { library, source, shared }
   })
   const adopt = (next: Library) => {
-    const { source, shared } = latestRef.current
+    const { library, source, shared } = latestRef.current
     setLibrary(next)
+    if (!shared && library.current !== next.current) restartChat()
     const shown = next.items.find(p => p.id === next.current)
     if (!shared && shown && shown.source !== source)
       openRef.current.show(shown.source, location.hash)
