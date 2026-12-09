@@ -52,6 +52,16 @@ describe('player reducer', () => {
     expect(playerReducer(playing, { type: 'show', index: 0 }).playing).toBe(true)
   })
 
+  it('ignores a queued tick after Stop and never indexes below zero', () => {
+    const stopped = on({ index: 1 })
+    expect(playerReducer(stopped, { type: 'tick', count: 3, loop: true })).toBe(stopped)
+    expect(playerReducer(on({ playing: true }), { type: 'tick', count: 0, loop: true })).toEqual(
+      on({ playing: true }),
+    )
+    expect(playerReducer(stopped, { type: 'go', index: -1 }).index).toBe(0)
+    expect(playerReducer(stopped, { type: 'jump', index: -1 }).jumped).toBe(0)
+  })
+
   it('remembers a jump only until the slide changes again', () => {
     const jumped = playerReducer(INITIAL_PLAYER, { type: 'jump', index: 2 })
     expect(jumped.jumped).toBe(2)

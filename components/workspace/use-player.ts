@@ -67,6 +67,7 @@ export function usePlayer(presentation: Presentation, notice: (message: string) 
   const setIndex = useCallback((i: number) => dispatch({ type: 'show', index: i }), [])
   const stop = () => dispatch({ type: 'stop' })
   const toggleAutoplay = () => {
+    if (!slides.length && !playing) return
     dispatch({ type: 'autoplay' })
     notice(t('toast.autoplay', { on: String(!playing) }))
   }
@@ -185,16 +186,19 @@ export function playerReducer(state: PlayerState, event: PlayerEvent): PlayerSta
     case 'go':
       return landOn(state, event.index, false)
     case 'jump':
-      return { ...landOn(state, event.index, false), jumped: event.index }
+      return { ...landOn(state, event.index, false), jumped: Math.max(0, event.index) }
     case 'show':
       return landOn(state, event.index, state.playing)
     case 'move':
       return landOn(state, Math.max(0, Math.min(event.count - 1, state.index + event.delta)), false)
     case 'settle':
       return landOn(state, event.count - 1, state.playing)
-    case 'tick':
-      if (state.index === event.count - 1 && !event.loop) return { ...state, playing: false }
-      return landOn(state, (state.index + 1) % event.count, true)
+    case 'tick': {
+      if (!state.playing || event.count <= 0) return state
+      const index = Math.min(state.index, event.count - 1)
+      if (index === event.count - 1 && !event.loop) return landOn(state, index, false)
+      return landOn(state, (index + 1) % event.count, true)
+    }
     case 'autoplay':
       return { ...state, playing: !state.playing }
     case 'stop':
@@ -211,6 +215,7 @@ export function playerReducer(state: PlayerState, event: PlayerEvent): PlayerSta
 }
 
 function landOn(state: PlayerState, index: number, playing: boolean): PlayerState {
+  index = Math.max(0, index)
   return { ...state, index, playing, jumped: state.jumped === index ? index : null }
 }
 
