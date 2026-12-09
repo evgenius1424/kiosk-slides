@@ -1,6 +1,7 @@
 'use client'
 
 import {
+  memo,
   useEffect,
   useRef,
   useState,
@@ -13,6 +14,8 @@ import { PanelLeftClose, Plus } from 'lucide-react'
 import type { Presentation, SlideLook } from '@/lib/presentation'
 import type { SlideMark } from '@/lib/written-slides'
 import { SlideView } from '../slide'
+
+const Thumbnail = memo(SlideView)
 
 export type SlideMenuAt = { x: number; y: number; index: number }
 
@@ -111,7 +114,7 @@ export function SlideSidebar({
             <span className="sr-only">{t('sidebar.slide', { number: i + 1 })}</span>
             <span className="thumb-group">
               <span className="thumbnail" aria-hidden="true" inert>
-                <SlideView slide={item} theme={theme} accent={accent} look={look} miniature />
+                <Thumbnail slide={item} theme={theme} accent={accent} look={look} miniature />
               </span>
               <span className="thumb-name">
                 {item.title || t('sidebar.untitledSlide', { number: i + 1 })}
@@ -222,7 +225,10 @@ function useSlideDrag(
       const box = list.getBoundingClientRect()
       if (event.clientY < box.top + EDGE_PX) list.scrollBy(0, -12)
       if (event.clientY > box.bottom - EDGE_PX) list.scrollBy(0, 12)
-      setState({ from: p.from, to: dropIndex(list, p.from, event.clientY) })
+      const to = dropIndex(list, p.from, event.clientY)
+      setState(previous =>
+        previous?.from === p.from && previous.to === to ? previous : { from: p.from, to },
+      )
     },
     end: (event: PointerEvent<HTMLElement>) => {
       const p = press.current
