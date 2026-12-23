@@ -65,7 +65,7 @@ export default async function RootLayout({
   children: React.ReactNode
 }>) {
   return (
-    <html lang={await getLocale()}>
+    <html lang={await getLocale()} suppressHydrationWarning>
       <body className="antialiased">
         <NextIntlClientProvider>{children}</NextIntlClientProvider>
         <ServiceWorker />
