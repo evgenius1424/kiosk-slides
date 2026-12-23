@@ -52,6 +52,11 @@ export function HelpDialog({
       ref={dialogRef}
       className={`workspace-dialog ${topic === 'format' ? 'wide' : ''}`}
       onCancel={onClose}
+      onKeyDown={e => {
+        if (e.key !== 'Escape') return
+        e.preventDefault()
+        onClose()
+      }}
       onClick={e => {
         if (e.target === e.currentTarget) onClose()
       }}
