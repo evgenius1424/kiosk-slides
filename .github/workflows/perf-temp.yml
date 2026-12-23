@@ -1,0 +1,44 @@
+name: Perf (temporary)
+
+on:
+  pull_request:
+
+jobs:
+  bench:
+    runs-on: macos-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: head
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          path: base
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: head/package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: pnpm install --frozen-lockfile && pnpm build
+        working-directory: base
+      - run: pnpm install --frozen-lockfile && pnpm build
+        working-directory: head
+      - run: pnpm exec playwright install chromium webkit
+        working-directory: head
+      - name: Bench
+        working-directory: head
+        run: |
+          (cd ../base && pnpm start -p 3001 > /tmp/base.log 2>&1 &)
+          (pnpm start -p 3002 > /tmp/head.log 2>&1 &)
+          sleep 8
+          for round in 1 2; do
+            for target in base:3001 head:3002; do
+              name=${target%%:*}; port=${target##*:}
+              for browser in webkit chromium; do
+                echo "== round $round $name $browser"
+                DESKTOP_ONLY=1 COUNTS=20,40 SAMPLES=30 BROWSER=$browser BASE_URL=http://127.0.0.1:$port node .github/perf/bench.mjs
+              done
+            done
+          done
