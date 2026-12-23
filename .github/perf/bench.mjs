@@ -101,7 +101,10 @@ async function run(browser, profile, count) {
       { source },
     )
     const page = await context.newPage()
-    if (process.env.CPU && target === 'chromium') await (await context.newCDPSession(page)).send('Emulation.setCPUThrottlingRate', { rate: Number(process.env.CPU) })
+    if (process.env.CPU && target === 'chromium')
+      await (
+        await context.newCDPSession(page)
+      ).send('Emulation.setCPUThrottlingRate', { rate: Number(process.env.CPU) })
     const offlineStatus = { available: false }
     await page.route('**/api/chatgpt/status', route => route.fulfill({ json: offlineStatus }))
     const started = Date.now()
@@ -204,7 +207,12 @@ async function run(browser, profile, count) {
   } catch (error) {
     const page = context.pages()[0]
     if (page) {
-      console.error(await page.locator('body').innerText().catch(() => 'No page text'))
+      console.error(
+        await page
+          .locator('body')
+          .innerText()
+          .catch(() => 'No page text'),
+      )
       await page.screenshot({ path: 'benchmark-failure.png' }).catch(() => {})
     }
     throw error
@@ -214,7 +222,8 @@ async function run(browser, profile, count) {
 }
 
 const profiles = [{ name: 'desktop', options: { viewport: { width: 1440, height: 900 } } }]
-if (target === 'chromium' && !process.env.DESKTOP_ONLY) profiles.push({ name: 'mobile-emulated', options: devices['Pixel 7'] })
+if (target === 'chromium' && !process.env.DESKTOP_ONLY)
+  profiles.push({ name: 'mobile-emulated', options: devices['Pixel 7'] })
 if (target === 'webkit') profiles.push({ name: 'mobile-emulated', options: devices['iPhone 13'] })
 
 const browser = await engine.launch({ channel })
