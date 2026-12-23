@@ -43,6 +43,19 @@ test('deletes a presentation after confirming', async ({ page }) => {
   expect((await stored(page)).map(p => p.id)).toEqual(['other'])
 })
 
+test('brings a deleted presentation back from the notice', async ({ page }) => {
+  await (
+    await menu(page, 'Three slides')
+  )
+    .getByRole('button', { name: 'Delete Three slides' })
+    .click()
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Delete' }).click()
+  await expect(slideList(page)).toHaveCount(1)
+  await page.getByRole('status').getByRole('button', { name: 'Undo' }).click()
+  await expect(slideList(page)).toHaveCount(3)
+  expect((await stored(page)).map(p => p.id)).toEqual(['mine', 'other'])
+})
+
 test('keeps a presentation when the delete is cancelled', async ({ page }) => {
   await (
     await menu(page, 'Three slides')

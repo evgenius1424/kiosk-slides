@@ -4,6 +4,7 @@ import {
   STORED_VERSIONS,
   addVersion,
   forgetVersions,
+  heardHistory,
   storedHistory,
   takeVersion,
   type History,
@@ -41,5 +42,15 @@ describe('undo history', () => {
 
   it('forgets a deleted presentation', () => {
     expect(forgetVersions({ a: ['x'], b: ['y'] }, 'a')).toEqual({ b: ['y'] })
+  })
+
+  it('takes from another tab only the presentations whose history it changed', () => {
+    const mine: History = { a: ['# A1\n', '# A2\n', '# A3\n'], b: ['# B1\n'] }
+    const seen: History = { a: ['# A3\n'], b: ['# B1\n'] }
+    const stored: History = { a: ['# A3\n'], c: ['# C1\n'] }
+    expect(heardHistory(mine, seen, stored)).toEqual({
+      history: { a: ['# A1\n', '# A2\n', '# A3\n'], c: ['# C1\n'] },
+      changed: ['b', 'c'],
+    })
   })
 })

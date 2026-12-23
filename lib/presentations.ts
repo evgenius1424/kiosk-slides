@@ -1,3 +1,4 @@
+import { dropStoredHistory } from './history'
 import { formatPresentation, headingText, parsePresentation, UNTITLED } from './presentation'
 
 export type SavedPresentation = {
@@ -10,6 +11,7 @@ export type SavedPresentation = {
 export type Library = { current: string; items: SavedPresentation[] }
 
 export const STORAGE_KEY = 'kiosk-presentations'
+const UNREADABLE_KEY = 'kiosk-presentations-unreadable'
 const FRONT_MATTER = /^---\n[\s\S]*?\n---(\n|$)/
 const HEADING = /^# \S/m
 const OUTER_FENCE = /^(`{3,}|~{3,})[^\n]*\n([\s\S]*?)\n\1\s*$/
@@ -20,6 +22,7 @@ export function blankPresentation(heading: string, body: string) {
 
 export function loadLibrary(blank: string, untitled: string): Library {
   const stored = read()
+  if (!stored) setAside()
   if (stored?.items.length)
     return {
       current: stored.items.some(p => p.id === stored.current)
@@ -33,10 +36,16 @@ export function loadLibrary(blank: string, untitled: string): Library {
 
 export function saveLibrary(base: Library, library: Library) {
   const merged = mergeLibrary(base, library, read())
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(merged))
-  } catch {}
-  return merged
+  const value = JSON.stringify(merged)
+  const saved = write(value) || (dropStoredHistory(), write(value))
+  return { library: merged, saved }
+}
+
+export function keepStorage() {
+  navigator.storage
+    ?.persisted?.()
+    .then(kept => kept || navigator.storage.persist())
+    .catch(() => {})
 }
 
 export function refreshLibrary(base: Library, library: Library) {
@@ -49,7 +58,7 @@ export function mergeLibrary(base: Library, ours: Library, theirs: Library | nul
   const before = byId(base.items)
   const mine = byId(ours.items)
   const other = byId(theirs.items)
-  const ids = new Set([...theirs.items, ...ours.items].map(p => p.id))
+  const ids = new Set([...ours.items, ...theirs.items].map(p => p.id))
   const items = [...ids].flatMap(id => {
     const own = mine.get(id)
     const kept = same(own, before.get(id)) ? other.get(id) : own
@@ -118,6 +127,22 @@ function same(a?: SavedPresentation, b?: SavedPresentation) {
 
 function newId() {
   return Date.now().toString(36) + Math.random().toString(36).slice(2, 10)
+}
+
+function write(value: string) {
+  try {
+    localStorage.setItem(STORAGE_KEY, value)
+    return true
+  } catch {
+    return false
+  }
+}
+
+function setAside() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY)
+    if (raw && !localStorage.getItem(UNREADABLE_KEY)) localStorage.setItem(UNREADABLE_KEY, raw)
+  } catch {}
 }
 
 function read(): Library | null {

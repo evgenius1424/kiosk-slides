@@ -4,6 +4,7 @@ import { sameApartFromStyle, withLastStyle } from '@/lib/last-style'
 import { parsePresentation } from '@/lib/presentation'
 import {
   createPresentation,
+  keepStorage,
   loadLibrary,
   pastedPresentation,
   presentationName,
@@ -59,6 +60,8 @@ export function useLibrary({
   const isBlank = (value: string) => sameApartFromStyle(value, blank)
   const openRef = useRef({ show, onStart })
   const baseRef = useRef(library)
+  const failingRef = useRef(false)
+  const loadedRef = useRef<Library | null>(null)
   const latestRef = useRef({ library, source, shared })
   useEffect(() => {
     openRef.current = { show, onStart }
@@ -76,6 +79,7 @@ export function useLibrary({
     const { show, onStart } = openRef.current
     const next = loadLibrary(withLastStyle(blank), untitled)
     baseRef.current = next
+    loadedRef.current = next
     setLibrary(next)
     const link = readShareHash(location.hash)
     if (!link) {
@@ -98,10 +102,28 @@ export function useLibrary({
   }, [blank, untitled])
   useEffect(() => {
     if (!loaded) return
-    const saved = saveLibrary(baseRef.current, library)
+    const { library: saved, saved: ok } = saveLibrary(baseRef.current, library)
     baseRef.current = saved
     if (saved !== library) adopt(saved)
-  }, [library, loaded])
+    if (ok && loadedRef.current && loadedRef.current !== library) {
+      loadedRef.current = null
+      keepStorage()
+    }
+    if (ok === !failingRef.current) return
+    failingRef.current = !ok
+    if (ok) return notice(t('toast.savedAgain'))
+    notice(t('toast.notSaved'), {
+      label: t('toast.copy'),
+      run: () => void navigator.clipboard?.writeText(latestRef.current.source).catch(() => {}),
+    })
+  }, [library, loaded, notice, t])
+  useEffect(() => {
+    const warn = (event: BeforeUnloadEvent) => {
+      if (failingRef.current) event.preventDefault()
+    }
+    window.addEventListener('beforeunload', warn)
+    return () => window.removeEventListener('beforeunload', warn)
+  }, [])
   useEffect(() => {
     if (!loaded) return
     const sync = (event: StorageEvent) => {
@@ -162,18 +184,43 @@ export function useLibrary({
       ),
     }))
   const remove = (id: string) => {
-    versions.forget(id)
+    const removed = library.items.find(p => p.id === id)
+    if (!removed) return
+    const at = library.items.indexOf(removed)
+    const wasOpen = id === current.id
+    const restoreVersions = versions.forget(id)
     const rest = library.items.filter(p => p.id !== id)
-    if (id !== current.id) {
-      setLibrary(l => ({ ...l, items: rest }))
-      return
+    const next = wasOpen
+      ? ([...rest].sort((a, b) => b.updatedAt - a.updatedAt)[0] ??
+        createPresentation(untitled, withLastStyle(blank), []))
+      : current
+    setLibrary(l => ({
+      current: next.id,
+      items: rest.length ? l.items.filter(p => p.id !== id) : [next],
+    }))
+    if (wasOpen) {
+      show(next.source)
+      restartChat()
     }
-    const next =
-      rest.sort((a, b) => b.updatedAt - a.updatedAt)[0] ??
-      createPresentation(untitled, withLastStyle(blank), [])
-    setLibrary({ current: next.id, items: rest.length ? rest : [next] })
-    show(next.source)
-    restartChat()
+    notice(t('toast.deleted', { name: removed.name }), {
+      label: t('toast.undo'),
+      run: () => {
+        const latest = latestRef.current.library
+        if (latest.items.some(p => p.id === id)) return
+        const filler = !rest.length && latest.items.length === 1 ? latest.items[0] : null
+        const dropFiller = filler?.id === next.id && !filler.userNamed && isBlank(filler.source)
+        const items = latest.items.filter(p => !(dropFiller && p.id === next.id))
+        const restored = { ...removed, name: uniqueName(removed.name, items) }
+        setLibrary({
+          current: id,
+          items: [...items.slice(0, at), restored, ...items.slice(at)],
+        })
+        restoreVersions()
+        setShared(null)
+        show(removed.source)
+        restartChat()
+      },
+    })
   }
   const paste = (pasted: string) => {
     const value = withLastStyle(pasted)
