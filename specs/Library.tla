@@ -56,6 +56,11 @@ Edit(t, i) == open[t] /\ view[t][i] # Absent /\ Change(t, i, ops + 1)
 
 Delete(t, i) == open[t] /\ view[t][i] # Absent /\ Change(t, i, Absent)
 
+\* The Undo on the delete notice puts the presentation back, as a new change.
+Restore(t, i) ==
+  /\ open[t] /\ view[t][i] = Absent /\ last[t][i] = Absent
+  /\ Change(t, i, ops + 1)
+
 \* The save effect runs after render, so other tabs can act in between.
 Save(t) ==
   /\ dirty[t]
@@ -80,7 +85,7 @@ Hear(t) ==
 Next ==
   \/ \E t \in Tabs :
        \/ Open(t) \/ Save(t) \/ Hear(t)
-       \/ \E i \in Ids : Create(t, i) \/ Edit(t, i) \/ Delete(t, i)
+       \/ \E i \in Ids : Create(t, i) \/ Edit(t, i) \/ Delete(t, i) \/ Restore(t, i)
 
 Spec == Init /\ [][Next]_vars
 

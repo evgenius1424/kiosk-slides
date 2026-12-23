@@ -4,7 +4,7 @@ export const KEPT_VERSIONS = 20
 export const STORED_VERSIONS = 5
 export const STORED_LENGTH = 1_000_000
 
-const STORAGE_KEY = 'kiosk-versions'
+export const HISTORY_KEY = 'kiosk-versions'
 
 export function addVersion(history: History, id: string, source: string): History {
   const versions = history[id] ?? []
@@ -40,17 +40,43 @@ export function storedHistory(history: History, limit = STORED_LENGTH): History 
   return kept
 }
 
+export function withVersions(history: History, id: string, versions: string[] | undefined) {
+  if (versions?.length) return { ...history, [id]: versions }
+  return forgetVersions(history, id)
+}
+
+export function heardHistory(history: History, seen: History, stored: History) {
+  const ids = new Set([...Object.keys(seen), ...Object.keys(stored)])
+  const changed = [...ids].filter(id => !sameVersions(seen[id], stored[id]))
+  return {
+    history: changed.reduce((next, id) => withVersions(next, id, stored[id]), history),
+    changed,
+  }
+}
+
 export function loadHistory(): History {
   try {
-    const value = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}')
+    const value = JSON.parse(localStorage.getItem(HISTORY_KEY) || '{}')
     return value && typeof value === 'object' && !Array.isArray(value) ? value : {}
   } catch {
     return {}
   }
 }
 
-export function saveHistory(history: History) {
+export function saveHistory(history: History, id: string) {
+  const stored = storedHistory(withVersions(loadHistory(), id, history[id]))
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(storedHistory(history)))
+    localStorage.setItem(HISTORY_KEY, JSON.stringify(stored))
   } catch {}
+  return stored
+}
+
+export function dropStoredHistory() {
+  try {
+    localStorage.removeItem(HISTORY_KEY)
+  } catch {}
+}
+
+function sameVersions(a?: string[], b?: string[]) {
+  return JSON.stringify(a ?? []) === JSON.stringify(b ?? [])
 }

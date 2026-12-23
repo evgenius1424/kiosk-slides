@@ -113,7 +113,11 @@
       "undone": "Back to the previous version",
       "nothingToUndo": "Nothing to undo",
       "redone": "Change redone",
-      "nothingToRedo": "Nothing to redo"
+      "nothingToRedo": "Nothing to redo",
+      "deleted": "“{name}” deleted",
+      "notSaved": "This browser isn’t saving your changes. Copy the text to keep it.",
+      "copy": "Copy",
+      "savedAgain": "Saving again · your changes are safe"
     },
     "shared": {
       "label": "Share link",
@@ -366,7 +370,7 @@
     "delete": "Delete",
     "deleteItem": "Delete {name}",
     "confirmDelete": "Delete “{name}”?",
-    "confirmDeleteNote": "It’s saved only in this browser, so this can’t be undone.",
+    "confirmDeleteNote": "It’s saved only in this browser. You can undo right after.",
     "cancel": "Cancel",
     "new": "New presentation",
     "nameField": "Presentation name"

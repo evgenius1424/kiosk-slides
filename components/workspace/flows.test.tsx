@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { NextIntlClientProvider } from 'next-intl'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { KioskWorkspace } from '@/components/workspace/kiosk-workspace'
@@ -21,6 +21,7 @@ beforeAll(() => {
   HTMLDialogElement.prototype.showModal = () => {}
   HTMLDialogElement.prototype.close = () => {}
   Element.prototype.scrollTo = () => {}
+  Element.prototype.getAnimations = () => []
   Element.prototype.scrollIntoView = () => {}
   Object.defineProperty(document, 'fonts', { value: { load: async () => [] } })
   vi.stubGlobal('fetch', async () => new Response(null, { status: 404 }))
@@ -54,6 +55,96 @@ describe('two open tabs', () => {
     expect(shownSlide()).toContain('Changed elsewhere')
     type('# Then edited here\n')
     expect(stored().map(p => p.source)).toEqual(['# Then edited here\n', '# New elsewhere\n'])
+  })
+})
+
+describe('keeping saved work', () => {
+  it('keeps the undo history another tab saved for its own presentation', async () => {
+    store(item('mine', example), item('other', '# Other\n'))
+    localStorage.setItem('kiosk-versions', JSON.stringify({ other: ['# Older other\n'] }))
+    workspace()
+    await screen.findByText('The example')
+    localStorage.setItem(
+      'kiosk-versions',
+      JSON.stringify({ other: ['# Older other\n', '# Newer other\n'] }),
+    )
+    fireEvent.keyDown(slideButton(3), { key: 'Delete' })
+    expect(versions()).toEqual({
+      mine: [example],
+      other: ['# Older other\n', '# Newer other\n'],
+    })
+    act(() => {
+      window.dispatchEvent(new StorageEvent('storage', { key: 'kiosk-versions' }))
+    })
+    openPresentation('other')
+    press('z')
+    expect(shownSlide()).toContain('Newer other')
+  })
+
+  it('brings back a deleted presentation and its undo history', async () => {
+    store(item('mine', example), item('other', '# Other\n'))
+    workspace()
+    await screen.findByText('The example')
+    fireEvent.keyDown(slideButton(3), { key: 'Delete' })
+    await deletePresentation('The example')
+    expect(stored().map(p => p.id)).toEqual(['other'])
+    expect(versions()).toEqual({})
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
+    expect(stored().map(p => p.id)).toEqual(['mine', 'other'])
+    expect(shownSlide()).toContain('One')
+    press('z')
+    expect(screen.getAllByRole('button', { name: /^Slide \d:/ })).toHaveLength(3)
+  })
+
+  it('drops the empty presentation made when the last one was deleted and then brought back', async () => {
+    store(item('mine', example))
+    workspace()
+    await screen.findByText('The example')
+    await deletePresentation('The example')
+    expect(stored()).toHaveLength(1)
+    expect(stored()[0].id).not.toBe('mine')
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
+    expect(stored().map(p => p.id)).toEqual(['mine'])
+  })
+
+  it('says when the browser stops saving, after making room by dropping undo history', async () => {
+    store(item('mine', example))
+    workspace()
+    await screen.findByText('The example')
+    localStorage.setItem('kiosk-versions', JSON.stringify({ mine: ['# Old\n'] }))
+    const setItem = Storage.prototype.setItem
+    const full = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (
+      this: Storage,
+      key: string,
+      value: string,
+    ) {
+      if (key === KEY && this.getItem('kiosk-versions') !== null)
+        throw new DOMException('full', 'QuotaExceededError')
+      setItem.call(this, key, value)
+    })
+    type('# Fits once history is gone\n')
+    expect(stored()[0].source).toBe('# Fits once history is gone\n')
+    expect(localStorage.getItem('kiosk-versions')).toBeNull()
+    expect(screen.queryByText(/isn’t saving your changes/)).toBeNull()
+    full.mockImplementation(() => {
+      throw new DOMException('full', 'QuotaExceededError')
+    })
+    type('# Not saved\n')
+    expect(screen.getByText(/isn’t saving your changes/)).toBeTruthy()
+    const leaving = new Event('beforeunload', { cancelable: true })
+    window.dispatchEvent(leaving)
+    expect(leaving.defaultPrevented).toBe(true)
+    full.mockRestore()
+    type('# Saved again\n')
+    expect(stored()[0].source).toBe('# Saved again\n')
+    expect(screen.getByText(/Saving again/)).toBeTruthy()
+  })
+
+  it('sets aside saved presentations it cannot read instead of writing over them', async () => {
+    localStorage.setItem(KEY, '{"items": [broken')
+    workspace()
+    await screen.findByRole('button', { name: 'Edit' })
+    expect(localStorage.getItem('kiosk-presentations-unreadable')).toBe('{"items": [broken')
   })
 })
 
@@ -309,6 +400,19 @@ function type(value: string) {
 function openPresentation(name: string) {
   fireEvent.click(document.querySelector('.presentation-selector')!)
   fireEvent.click(screen.getByRole('button', { name }))
+}
+
+function versions() {
+  return JSON.parse(localStorage.getItem('kiosk-versions') || '{}')
+}
+
+async function deletePresentation(name: string) {
+  fireEvent.click(document.querySelector('.presentation-selector')!)
+  fireEvent.click(screen.getByRole('button', { name: `Delete ${name}` }))
+  const dialog = await screen.findByRole('alertdialog', { hidden: true })
+  await act(async () => {
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Delete', hidden: true }))
+  })
 }
 
 function shownSlide() {
