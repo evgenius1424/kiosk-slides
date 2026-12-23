@@ -101,6 +101,14 @@ async function run(browser, profile, count) {
       { source },
     )
     const page = await context.newPage()
+    if (process.env.EXTRA_CSS)
+      await page.addInitScript(css => {
+        document.addEventListener('DOMContentLoaded', () => {
+          const style = document.createElement('style')
+          style.textContent = css
+          document.head.append(style)
+        })
+      }, process.env.EXTRA_CSS)
     if (process.env.CPU && target === 'chromium')
       await (
         await context.newCDPSession(page)
@@ -192,6 +200,7 @@ async function run(browser, profile, count) {
 
     return {
       browser: target,
+      variant: process.env.VARIANT || '',
       version: browser.version(),
       profile: profile.name,
       slides: count,
@@ -224,7 +233,8 @@ async function run(browser, profile, count) {
 const profiles = [{ name: 'desktop', options: { viewport: { width: 1440, height: 900 } } }]
 if (target === 'chromium' && !process.env.DESKTOP_ONLY)
   profiles.push({ name: 'mobile-emulated', options: devices['Pixel 7'] })
-if (target === 'webkit') profiles.push({ name: 'mobile-emulated', options: devices['iPhone 13'] })
+if (target === 'webkit' && !process.env.DESKTOP_ONLY)
+  profiles.push({ name: 'mobile-emulated', options: devices['iPhone 13'] })
 
 const browser = await engine.launch({ channel })
 try {

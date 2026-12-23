@@ -33,12 +33,12 @@ jobs:
           (cd ../base && pnpm start -p 3001 > /tmp/base.log 2>&1 &)
           (pnpm start -p 3002 > /tmp/head.log 2>&1 &)
           sleep 8
+          NOMASK='.slide::before,.slide-backdrop::before{-webkit-mask:none!important;mask:none!important}'
+          LAYER='.slide::before,.slide-backdrop::before{will-change:transform}'
           for round in 1 2; do
-            for target in base:3001 head:3002; do
-              name=${target%%:*}; port=${target##*:}
-              for browser in webkit chromium; do
-                echo "== round $round $name $browser"
-                DESKTOP_ONLY=1 COUNTS=20,40 SAMPLES=30 BROWSER=$browser BASE_URL=http://127.0.0.1:$port node .github/perf/bench.mjs
-              done
+            for variant in plain nomask layer; do
+              css=""; [ $variant = nomask ] && css=$NOMASK; [ $variant = layer ] && css=$LAYER
+              echo "== round $round $variant"
+              VARIANT=$variant EXTRA_CSS="$css" DESKTOP_ONLY=1 COUNTS=20 SAMPLES=30 BROWSER=webkit BASE_URL=http://127.0.0.1:3002 node .github/perf/bench.mjs
             done
           done
