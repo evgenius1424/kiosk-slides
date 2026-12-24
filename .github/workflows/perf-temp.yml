@@ -26,7 +26,7 @@ jobs:
           css_nosidebar='.slides-sidebar{display:none!important}'
           css_noanim='.kt-enter,.kt-leave{animation:none!important;will-change:auto!important}'
           for round in 1 2; do
-            for variant in plain nomask layer nosidebar noanim; do
+            for variant in plain nomask; do
               eval css=\$css_$variant
               echo "== round $round $variant"
               VARIANT=$variant EXTRA_CSS="$css" DESKTOP_ONLY=1 COUNTS=20 SAMPLES=20 BROWSER=webkit BASE_URL=http://127.0.0.1:3002 node .github/perf/bench.mjs
