@@ -2,6 +2,8 @@ import createNextIntlPlugin from 'next-intl/plugin'
 
 const withNextIntl = createNextIntlPlugin('./i18n/request.ts')
 
+const PUBLIC_HOST = 'kiosk-slides.com'
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   devIndicators: false,
@@ -11,6 +13,17 @@ const nextConfig = {
   },
   poweredByHeader: false,
   allowedDevOrigins: ['127.0.0.1'],
+  async redirects() {
+    if (process.env.VERCEL_ENV !== 'production') return []
+    return [
+      {
+        source: '/:path*',
+        missing: [{ type: 'host', value: PUBLIC_HOST }],
+        destination: `https://${PUBLIC_HOST}/:path*`,
+        permanent: true,
+      },
+    ]
+  },
   async headers() {
     return [
       {

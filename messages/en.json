@@ -1,13 +1,15 @@
 {
   "Metadata": {
-    "title": "{name}: Slides made to be seen",
+    "title": "{name}: AI presentation maker for slides made to be seen",
     "titleTemplate": "%s · {name}",
     "description": "Describe your talk to AI and get a clean, finished presentation in seconds. Big, readable slides built for screen sharing and meeting-room TVs, with no layout work.",
     "keywords": [
-      "AI slides",
       "AI presentation maker",
+      "AI slides",
+      "free AI presentation maker",
       "slide generator",
       "presentation from text",
+      "text to slides",
       "screen sharing slides",
       "meeting room display",
       "kiosk display",
@@ -18,7 +20,19 @@
       "headline": "Slides made",
       "highlight": "to be seen.",
       "footer": "Ready in seconds. Built for screen sharing."
-    }
+    },
+    "features": [
+      "Write a presentation with AI from a short description",
+      "Headlines that size themselves to fit the screen",
+      "Steps, numbers, tables, charts, flows, quotes, code and images",
+      "Dark, light and studio themes with color tones",
+      "Screen-share safe mode for video calls",
+      "Autoplay and looping for unattended screens",
+      "Download as one web page or a PDF",
+      "Share a presentation with a link",
+      "Works offline and installs as an app"
+    ],
+    "classification": "AI presentation maker"
   },
   "Workspace": {
     "brand": "Kiosk Slides",

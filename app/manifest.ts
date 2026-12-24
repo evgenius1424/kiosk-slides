@@ -11,6 +11,8 @@ export default async function manifest(): Promise<MetadataRoute.Manifest> {
     name: SITE_NAME,
     short_name: SITE_NAME,
     description: t('description'),
+    lang: 'en',
+    categories: ['productivity', 'business', 'education'],
     start_url: '/',
     scope: '/',
     display: 'standalone',
