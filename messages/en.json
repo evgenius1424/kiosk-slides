@@ -31,7 +31,8 @@
       "Download as one web page or a PDF",
       "Share a presentation with a link",
       "Works offline and installs as an app"
-    ]
+    ],
+    "classification": "AI presentation maker"
   },
   "Workspace": {
     "brand": "Kiosk Slides",
@@ -568,8 +569,7 @@
         "share": "Present, share a link, or download one file",
         "saved": "Saved in your browser and works offline"
       }
-    },
-    "examples": "See examples"
+    }
   },
   "SlideActions": {
     "label": "Change this slide with AI",
@@ -617,69 +617,5 @@
       "empty": "Paste the AI’s answer first.",
       "showPrompt": "Show the prompt"
     }
-  },
-  "Examples": {
-    "title": "Presentation examples",
-    "description": "Finished presentations made with Kiosk Slides: a product launch, a quarterly review, onboarding and a class lesson. Open one, present it, or make it yours.",
-    "home": "Kiosk Slides",
-    "heading": "Presentation examples",
-    "intro": "Every example below was made with Kiosk Slides. Open one to present it as it is, or keep a copy and change the words to make it yours.",
-    "make": "Make your own",
-    "open": "Open and present",
-    "slides": "{count, plural, one {# slide} other {# slides}}",
-    "pageTitle": "{name} presentation example",
-    "slidesHeading": "The slides",
-    "source": "See the text behind these slides",
-    "sourceHint": "Every presentation is plain text. Change a word here and the slide changes with it.",
-    "more": "More examples",
-    "all": "All examples",
-    "footer": "Free, open source and private. Your presentations stay in your browser.",
-    "faq": {
-      "title": "Questions",
-      "items": [
-        {
-          "question": "Is it free?",
-          "answer": "Yes. Making, presenting, sharing and downloading presentations are free, with no account. The code is open source."
-        },
-        {
-          "question": "Do I need to install anything?",
-          "answer": "No. It works in your browser on a computer, tablet or phone. After one visit it also works offline, and you can install it as an app."
-        },
-        {
-          "question": "Which AI does it work with?",
-          "answer": "Any AI chat. Describe your talk on the start screen, or copy the ready-made prompt into the AI you already use and paste its answer back."
-        },
-        {
-          "question": "How do I show it on a TV or in a call?",
-          "answer": "Press Present. Screen-share safe mode keeps every slide sharp over video calls, and autoplay can loop a presentation on an unattended screen."
-        },
-        {
-          "question": "Where are my presentations saved?",
-          "answer": "In your browser, on your device. Nothing is stored on a server. A share link carries the whole presentation inside the link itself."
-        }
-      ]
-    },
-    "items": {
-      "product-launch": {
-        "name": "Product launch",
-        "description": "A seven-slide launch briefing: the problem, how the product works, pilot results, the rollout plan and one clear ask."
-      },
-      "quarterly-review": {
-        "name": "Quarterly business review",
-        "description": "A seven-slide quarterly review with the headline number, a revenue trend chart, wins, risks and goals for next quarter."
-      },
-      "team-onboarding": {
-        "name": "New team member onboarding",
-        "description": "A seven-slide welcome for a new team member: the mission, a first-week plan, team habits, who to ask and a checklist."
-      },
-      "class-lesson": {
-        "name": "Water cycle lesson",
-        "description": "A seven-slide science lesson for children: the big idea, the four stages of the water cycle, a fun fact, a quiz and homework."
-      }
-    },
-    "code": "Source code",
-    "breadcrumb": "Breadcrumb",
-    "ogHighlight": "presentation example.",
-    "ogFooter": "Made with Kiosk Slides. Open it, present it, make it yours."
   }
 }

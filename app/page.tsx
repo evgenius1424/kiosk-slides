@@ -18,7 +18,12 @@ const SKILL_INSTALL = process.env.SKILL_INSTALL
 
 const SLIDE_AI = process.env.SLIDE_AI === 'on'
 
-export const metadata: Metadata = { alternates: { canonical: '/' } }
+export const metadata: Metadata = {
+  alternates: {
+    canonical: '/',
+    types: { 'text/plain': [{ url: '/llms.txt', title: 'llms.txt' }] },
+  },
+}
 
 export default async function Page() {
   const [example, prompt, slidePrompt, t] = await Promise.all([
@@ -28,7 +33,12 @@ export default async function Page() {
     getTranslations('Metadata'),
   ])
   const jsonLd = structuredData(
-    { ...APP, description: t('description'), featureList: t.raw('features') },
+    {
+      ...APP,
+      description: t('description'),
+      featureList: t.raw('features'),
+      keywords: (t.raw('keywords') as string[]).join(', '),
+    },
     WEBSITE,
     PERSON,
   )

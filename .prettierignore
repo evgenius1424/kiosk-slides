@@ -2,7 +2,6 @@ pnpm-lock.yaml
 FORMAT.md
 lib/ai-guide.md
 public/example.md
-public/examples/
 skills/*/scripts/
 skills/*/references/
 skills/*/assets/

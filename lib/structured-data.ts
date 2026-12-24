@@ -1,8 +1,8 @@
 import { AUTHOR, REPO_URL } from '@/lib/author'
 import { SITE_NAME, SITE_URL } from '@/lib/site'
 
-export const AUTHOR_ID = `${SITE_URL}/#author`
-export const WEBSITE_ID = `${SITE_URL}/#website`
+const AUTHOR_ID = `${SITE_URL}/#author`
+const WEBSITE_ID = `${SITE_URL}/#website`
 
 export const PERSON = {
   '@type': 'Person',
@@ -29,6 +29,9 @@ export const APP = {
   image: `${SITE_URL}/opengraph-image`,
   screenshot:
     'https://raw.githubusercontent.com/evgenius1424/kiosk-slides/main/docs/images/workspace.png',
+  installUrl: SITE_URL,
+  softwareHelp: { '@type': 'CreativeWork', url: `${REPO_URL}#readme` },
+  inLanguage: 'en',
   applicationCategory: 'BusinessApplication',
   applicationSubCategory: 'Presentation software',
   operatingSystem: 'Any',
@@ -46,16 +49,4 @@ export function structuredData(...nodes: object[]) {
     /</g,
     '\\u003c',
   )
-}
-
-export function breadcrumbs(items: { name: string; path: string }[]) {
-  return {
-    '@type': 'BreadcrumbList',
-    itemListElement: items.map((item, i) => ({
-      '@type': 'ListItem',
-      position: i + 1,
-      name: item.name,
-      item: `${SITE_URL}${item.path}`,
-    })),
-  }
 }

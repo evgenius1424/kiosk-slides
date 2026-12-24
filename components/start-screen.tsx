@@ -313,9 +313,6 @@ export function StartScreen({
           {t('blank')}
           <ArrowRight size={13} />
         </button>
-        <a className="link-button" href="/examples">
-          {t('examples')}
-        </a>
       </footer>
     </section>
   )

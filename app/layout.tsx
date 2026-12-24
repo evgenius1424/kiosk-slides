@@ -7,7 +7,15 @@ import { AUTHOR } from '@/lib/author'
 import { INDEXABLE, SITE_NAME, SITE_URL } from '@/lib/site'
 import './globals.css'
 
-const SERVER_ONLY = ['Metadata', 'Examples']
+const SERVER_ONLY = ['Metadata']
+
+const VERIFICATION: Metadata['verification'] = {
+  google: process.env.GOOGLE_SITE_VERIFICATION,
+  yandex: process.env.YANDEX_SITE_VERIFICATION,
+  other: process.env.BING_SITE_VERIFICATION
+    ? { 'msvalidate.01': process.env.BING_SITE_VERIFICATION }
+    : undefined,
+}
 
 const ICONS: Metadata['icons'] = {
   icon: [
@@ -41,6 +49,10 @@ export async function generateMetadata(): Promise<Metadata> {
     creator: AUTHOR.name,
     publisher: AUTHOR.name,
     category: 'productivity',
+    classification: t('classification'),
+    appleWebApp: { capable: true, title: SITE_NAME, statusBarStyle: 'default' },
+    formatDetection: { telephone: false, email: false, address: false },
+    verification: VERIFICATION,
     openGraph: {
       type: 'website',
       url: '/',
@@ -54,7 +66,7 @@ export async function generateMetadata(): Promise<Metadata> {
       ? {
           index: true,
           follow: true,
-          googleBot: { 'max-image-preview': 'large', 'max-snippet': -1 },
+          googleBot: { 'max-image-preview': 'large', 'max-snippet': -1, 'max-video-preview': -1 },
         }
       : { index: false, follow: false },
     icons: ICONS,

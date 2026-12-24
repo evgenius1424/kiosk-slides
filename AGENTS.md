@@ -33,28 +33,27 @@ CI (`.github/workflows/ci.yml`) runs every step of `pnpm check`, then `pnpm buil
 
 ## Layout
 
-| Path                    | What lives there                                                                       |
-| ----------------------- | -------------------------------------------------------------------------------------- |
-| `app/`                  | Next.js routes: the page, metadata, ChatGPT sign-in and chat API routes                |
-| `app/examples/`         | Example presentation pages for search, built from `public/examples/*.md`               |
-| `lib/examples.ts`       | Example list; `lib/structured-data.ts` and `lib/llms.ts` describe the site for search  |
-| `components/`           | Workspace panels and dialogs (`presentation-chat.tsx`, `presentation-editor.tsx`, ...) |
-| `components/workspace/` | The workspace: `kiosk-workspace.tsx` wires one hook or panel per job (see below)       |
-| `components/slide/`     | Shared slide renderer and the downloaded single-file HTML (`presentation-html.tsx`)    |
-| `lib/presentation/`     | Markdown presentation parser, widgets, themes, fonts, front matter and glossary terms  |
-| `lib/slide-styles.ts`   | Slide CSS shared by the site, the download and the skills                              |
-| `lib/player.ts`         | Transitions, keys, swipe and wheel rules shared by every player                        |
-| `lib/chat*.ts`          | AI prompts and the local ChatGPT plan-usage client                                     |
-| `lib/ai-guide.md`       | The format as taught to AI: FORMAT.md's rules without the presenter's settings         |
-| `lib/last-style.ts`     | Remembers the last chosen theme, color, font and text size for new presentations       |
-| `lib/ai-draft/`         | Free AI draft: browser contract in `index.ts`, server flow, Redis gate, Anthropic call |
-| `lib/written-slides.ts` | Finished slides of an AI reply still being written, and what a reply changed           |
-| `messages/en.json`      | Every UI string, read through next-intl                                                |
-| `skills/`               | The agent skill; its `scripts/`, `references/` and `assets/` are generated             |
-| `.claude-plugin/`       | Plugin and marketplace manifests that publish the skill                                |
-| `e2e/`                  | Playwright specs, one per flow; `layout/` holds a sample per language                  |
-| `specs/`                | TLA+ models of the risky user flows; each `<Name>Before*.cfg` replays a bug found      |
-| `.scratch/`             | Working specs and issues as Markdown, may be stale (see Agent skills below)            |
+| Path                     | What lives there                                                                       |
+| ------------------------ | -------------------------------------------------------------------------------------- |
+| `app/`                   | Next.js routes: the page, metadata, ChatGPT sign-in and chat API routes                |
+| `lib/structured-data.ts` | JSON-LD for the home page; `lib/llms.ts` writes `/llms.txt` for AI search              |
+| `components/`            | Workspace panels and dialogs (`presentation-chat.tsx`, `presentation-editor.tsx`, ...) |
+| `components/workspace/`  | The workspace: `kiosk-workspace.tsx` wires one hook or panel per job (see below)       |
+| `components/slide/`      | Shared slide renderer and the downloaded single-file HTML (`presentation-html.tsx`)    |
+| `lib/presentation/`      | Markdown presentation parser, widgets, themes, fonts, front matter and glossary terms  |
+| `lib/slide-styles.ts`    | Slide CSS shared by the site, the download and the skills                              |
+| `lib/player.ts`          | Transitions, keys, swipe and wheel rules shared by every player                        |
+| `lib/chat*.ts`           | AI prompts and the local ChatGPT plan-usage client                                     |
+| `lib/ai-guide.md`        | The format as taught to AI: FORMAT.md's rules without the presenter's settings         |
+| `lib/last-style.ts`      | Remembers the last chosen theme, color, font and text size for new presentations       |
+| `lib/ai-draft/`          | Free AI draft: browser contract in `index.ts`, server flow, Redis gate, Anthropic call |
+| `lib/written-slides.ts`  | Finished slides of an AI reply still being written, and what a reply changed           |
+| `messages/en.json`       | Every UI string, read through next-intl                                                |
+| `skills/`                | The agent skill; its `scripts/`, `references/` and `assets/` are generated             |
+| `.claude-plugin/`        | Plugin and marketplace manifests that publish the skill                                |
+| `e2e/`                   | Playwright specs, one per flow; `layout/` holds a sample per language                  |
+| `specs/`                 | TLA+ models of the risky user flows; each `<Name>Before*.cfg` replays a bug found      |
+| `.scratch/`              | Working specs and issues as Markdown, may be stale (see Agent skills below)            |
 
 ## Rendering architecture
 
