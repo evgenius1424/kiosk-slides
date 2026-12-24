@@ -4,7 +4,7 @@ import { remark } from 'remark'
 import remarkGfm from 'remark-gfm'
 
 export function Inline({ text }: { text: string }) {
-  const blocks = markdown.parse(text).children
+  const blocks = parsed(text)
   if (!blocks.every(block => block.type === 'paragraph')) return text
   return blocks.map((block, i) => (
     <Fragment key={i}>
@@ -15,6 +15,17 @@ export function Inline({ text }: { text: string }) {
 }
 
 const markdown = remark().use(remarkGfm)
+const parsedText = new Map<string, RootContent[]>()
+const PARSED_TEXT_KEPT = 500
+
+function parsed(text: string) {
+  const known = parsedText.get(text)
+  if (known) return known
+  const blocks = markdown.parse(text).children
+  if (parsedText.size >= PARSED_TEXT_KEPT) parsedText.clear()
+  parsedText.set(text, blocks)
+  return blocks
+}
 
 function phrasing(node: RootContent): ReactNode {
   const children = 'children' in node ? (node.children as PhrasingContent[]) : []

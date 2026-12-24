@@ -9,6 +9,7 @@ import { copyPrompt, slideCopyPrompt } from '@/lib/chat-prompt'
 import { siteFontFaces } from '@/lib/presentation'
 import { SITE_NAME, SITE_URL } from '@/lib/site'
 import { slideStyles } from '@/lib/slide-styles'
+import { startBootScript } from '@/lib/start-boot'
 
 const SKILL_INSTALL = process.env.SKILL_INSTALL
   ? process.env.SKILL_INSTALL === 'on'
@@ -67,7 +68,7 @@ export default async function Page() {
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: structuredData }} />
-      <script dangerouslySetInnerHTML={{ __html: fontPreloadScript() }} />
+      <script dangerouslySetInnerHTML={{ __html: `${startBootScript()};${fontPreloadScript()}` }} />
       <style>{siteFontFaces(file => `/fonts/${file}`) + slideStyles}</style>
       <KioskWorkspace
         example={example}

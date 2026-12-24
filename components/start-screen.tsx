@@ -22,6 +22,7 @@ import {
 } from '@/lib/presentation'
 import { writtenReply } from '@/lib/chat'
 import { withLastStyle } from '@/lib/last-style'
+import { RESUME_KEY } from '@/lib/start-boot'
 import { parseWritten } from '@/lib/written-slides'
 import { slideTitle } from '@/lib/player'
 import {
@@ -38,7 +39,6 @@ import { useChatGPTStatus, useConnect } from './use-chatgpt'
 import { useOnline } from './use-online'
 
 const DRAFT_KEY = 'kiosk-talk'
-const RESUME_KEY = 'kiosk-talk-resume'
 const SHOWCASE_MS = 5000
 const FEATURES = ['room', 'share', 'saved'] as const
 const MAX_TOPIC_LENGTH = MAX_BRIEF_LENGTH - longestRequestFrame()
@@ -52,6 +52,8 @@ const LIMIT_NOTES: Record<DraftLimit, DraftNote> = {
   disabled: 'paused',
 }
 
+export type Start = 'boot' | 'first' | 'new' | null
+
 type Written = { source: string; presentation: Presentation; done: boolean }
 
 export function resumingStart() {
@@ -64,6 +66,7 @@ export function StartScreen({
   prompt,
   example,
   freeDraft = false,
+  booting = false,
   onMake,
   onDraft,
   onExample,
@@ -73,6 +76,7 @@ export function StartScreen({
   prompt: string
   example: string
   freeDraft?: boolean
+  booting?: boolean
   onMake: (request: string) => void
   onDraft: (source: string) => void
   onExample: () => void
@@ -80,7 +84,7 @@ export function StartScreen({
   onClose?: () => void
 }) {
   const t = useTranslations('Start')
-  const [talk, setTalk] = useState<Talk>(() => draft() ?? { topic: '' })
+  const [talk, setTalk] = useState<Talk>({ topic: '' })
   const [copied, setCopied] = useState<{ text: string; failed: boolean } | null>(null)
   const draftRef = useRef<AbortController | null>(null)
   const [draftState, setDraftState] = useState<'idle' | 'drafting' | DraftNote>('idle')
@@ -99,7 +103,16 @@ export function StartScreen({
     drafting ||
     (freeDraft && online && !status?.available && (!draftNote || draftNote === 'failed'))
 
-  useEffect(() => topicRef.current?.focus(), [])
+  useEffect(() => {
+    const typed = topicRef.current?.value
+    const saved = draft()
+    if (typed) setTalk({ ...saved, topic: typed })
+    else if (saved && topicRef.current) {
+      setTalk(saved)
+      topicRef.current.value = saved.topic
+    }
+  }, [])
+  useEffect(() => topicRef.current?.focus(), [booting])
   useEffect(() => () => draftRef.current?.abort(), [])
   useEffect(() => {
     if (!onClose || drafting) return
@@ -156,7 +169,12 @@ export function StartScreen({
   }
 
   return (
-    <section className="start-screen" role="dialog" aria-modal="true" aria-labelledby="start-title">
+    <section
+      className={`start-screen ${booting ? 'is-booting' : ''}`}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="start-title"
+    >
       <header className="start-header">
         <span className="brand">
           <span className="brand-icon">
@@ -216,7 +234,7 @@ export function StartScreen({
               className="start-topic"
               aria-label={t('topic')}
               placeholder={t('placeholder')}
-              value={talk.topic}
+              defaultValue={talk.topic}
               rows={4}
               maxLength={offerDraft ? MAX_TOPIC_LENGTH : undefined}
               onChange={e => update({ ...talk, topic: e.target.value })}
@@ -315,14 +333,19 @@ function Showcase({
   const { slides } = presentation
   const [index, setIndex] = useState(0)
   const [auto, setAuto] = useState(true)
+  const [moved, setMoved] = useState(false)
   const slide = slides[index]
   const move = (delta: number) => {
     setAuto(false)
+    setMoved(true)
     setIndex(i => (i + delta + slides.length) % slides.length)
   }
   useEffect(() => {
     if (!auto || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
-    const timer = setTimeout(() => setIndex(i => (i + 1) % slides.length), SHOWCASE_MS)
+    const timer = setTimeout(() => {
+      setMoved(true)
+      setIndex(i => (i + 1) % slides.length)
+    }, SHOWCASE_MS)
     return () => clearTimeout(timer)
   }, [auto, index, slides.length])
   return (
@@ -342,7 +365,12 @@ function Showcase({
         style={slideColors(presentation.tone, presentation.theme) as React.CSSProperties}
         onPointerEnter={() => setAuto(false)}
       >
-        <div key={index} className="start-slide-frame" aria-label={slideTitle(slide)} inert>
+        <div
+          key={index}
+          className={`start-slide-frame ${moved ? '' : 'is-still'}`}
+          aria-label={slideTitle(slide)}
+          inert
+        >
           <SlideView
             slide={slide}
             theme={presentation.theme}

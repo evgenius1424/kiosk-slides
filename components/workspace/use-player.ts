@@ -167,7 +167,7 @@ export function useSlideHash({
   useEffect(() => {
     if (!ready) return
     const hash = shared ? shareSlideHash(shared, at) : slideHash(at)
-    if (location.hash !== hash) history.replaceState(null, '', hash)
+    if (location.hash !== hash) history.replaceState(history.state, '', hash)
   }, [at, ready, shared])
   useEffect(() => {
     const follow = () => {

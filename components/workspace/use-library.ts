@@ -14,7 +14,7 @@ import {
   type Library,
 } from '@/lib/presentations'
 import { decodeShare, readShareHash } from '@/lib/share'
-import { resumingStart } from '../start-screen'
+import { resumingStart, type Start } from '../start-screen'
 import type { Notice } from './toast'
 import type { Versions } from './use-versions'
 
@@ -36,7 +36,7 @@ export function useLibrary({
   versions: Versions
   show: (source: string, hash?: string) => void
   restartChat: () => void
-  onStart: (start: 'first' | 'new') => void
+  onStart: (start: Start) => void
   notice: Notice
 }) {
   const t = useTranslations('Workspace')
@@ -80,11 +80,12 @@ export function useLibrary({
     const link = readShareHash(location.hash)
     if (!link) {
       const first = next.items.length === 1 && sameApartFromStyle(next.items[0].source, blank)
-      if (resumingStart() || first) onStart(first ? 'first' : 'new')
+      onStart(first ? 'first' : resumingStart() ? 'new' : null)
       show(next.items.find(p => p.id === next.current)!.source, location.hash)
       setLoaded(true)
       return
     }
+    onStart(null)
     decodeShare(link.payload)
       .then(value => {
         parsePresentation(value)

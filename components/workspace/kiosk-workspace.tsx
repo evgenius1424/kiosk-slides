@@ -37,7 +37,7 @@ import {
   type SlideChange,
 } from '../slide-actions'
 import { SlideView } from '../slide'
-import { StartScreen } from '../start-screen'
+import { StartScreen, type Start } from '../start-screen'
 import { HelpDialog, type HelpTopic } from './help-dialog'
 import { loadFonts } from './load-fonts'
 import { SearchMenu, useSearchController } from './search-menu'
@@ -74,7 +74,7 @@ export function KioskWorkspace({
   const tp = useTranslations('Presentations')
   const untitled = tp('untitled')
   const blank = useMemo(() => blankPresentation(tp('blank.heading'), tp('blank.body')), [tp])
-  const live = useLiveSource(example)
+  const live = useLiveSource('')
   const { source, error } = live
   const empty = useMemo(() => ({ ...parsePresentation(blank), slides: [] }), [blank])
   const presentation = live.presentation ?? empty
@@ -87,7 +87,7 @@ export function KioskWorkspace({
   const [searching, setSearching] = useState(false)
   const search = useSearchController()
   const [addingSkill, setAddingSkill] = useState(false)
-  const [start, setStart] = useState<'first' | 'new' | null>(null)
+  const [start, setStart] = useState<Start>('boot')
   const [request, setRequest] = useState<string>()
   const [chatKey, setChatKey] = useState(0)
   const [slideMenu, setSlideMenu] = useState<SlideMenuAt | null>(null)
@@ -551,6 +551,7 @@ export function KioskWorkspace({
           prompt={prompt}
           example={example}
           freeDraft={freeDraft}
+          booting={start === 'boot'}
           onMake={makeSlides}
           onDraft={openDraft}
           onExample={openExample}

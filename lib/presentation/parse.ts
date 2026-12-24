@@ -17,6 +17,8 @@ import type { Presentation, MessageWidget, Slide } from './types'
 export const UNTITLED = 'Untitled presentation'
 
 const markdown = remark().use(remarkGfm)
+const parsedSlides = new Map<string, Slide>()
+const PARSED_SLIDES_KEPT = 200
 
 const unsupportedHints: Partial<Record<string, string>> = {
   heading: ' Use one # heading per slide.',
@@ -41,7 +43,7 @@ export function parsePresentation(source: string): Presentation {
   const lines = source.replace(/\r/g, '').split('\n')
   const { duration, start, look, ...settings } = parseFrontMatter(lines)
   const chunks = splitSlides(lines, start).filter(c => c.text.trim())
-  const slides = chunks.map(parseSlide)
+  const slides = chunks.map(parseSlideOnce)
   if (!slides.length) failAt(1, `Add a slide with a # ${terms.heading}.`)
   if (slides.length > 40) failAt(chunks[40].line, 'Use at most 40 slides per presentation.')
   return { ...settings, ...look, duration: Math.max(2, Math.min(120, duration)), slides }
@@ -225,6 +227,15 @@ function checkSettings(
   if (!unknown) return
   const allowed = settings.length ? `Use one of: ${settings.join(', ')}.` : 'It takes no settings.'
   fail(`<!-- ${type} --> has no setting “${unknown}”. ${allowed}`)
+}
+
+function parseSlideOnce(chunk: Chunk): Slide {
+  const known = parsedSlides.get(chunk.text)
+  if (known) return known
+  const slide = parseSlide(chunk)
+  if (parsedSlides.size >= PARSED_SLIDES_KEPT) parsedSlides.clear()
+  parsedSlides.set(chunk.text, slide)
+  return slide
 }
 
 function parseSlide(chunk: Chunk): Slide {
