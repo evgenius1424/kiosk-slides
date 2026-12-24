@@ -36,6 +36,8 @@ CI (`.github/workflows/ci.yml`) runs every step of `pnpm check`, then `pnpm buil
 | Path                    | What lives there                                                                       |
 | ----------------------- | -------------------------------------------------------------------------------------- |
 | `app/`                  | Next.js routes: the page, metadata, ChatGPT sign-in and chat API routes                |
+| `app/examples/`         | Example presentation pages for search, built from `public/examples/*.md`               |
+| `lib/examples.ts`       | Example list; `lib/structured-data.ts` and `lib/llms.ts` describe the site for search  |
 | `components/`           | Workspace panels and dialogs (`presentation-chat.tsx`, `presentation-editor.tsx`, ...) |
 | `components/workspace/` | The workspace: `kiosk-workspace.tsx` wires one hook or panel per job (see below)       |
 | `components/slide/`     | Shared slide renderer and the downloaded single-file HTML (`presentation-html.tsx`)    |

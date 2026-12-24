@@ -1,6 +1,9 @@
 import type { MetadataRoute } from 'next'
+import { EXAMPLES, examplePath } from '@/lib/examples'
 import { SITE_URL } from '@/lib/site'
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  return [{ url: SITE_URL, changeFrequency: 'weekly', priority: 1 }]
+  return ['/', '/examples', ...EXAMPLES.map(examplePath)].map(path => ({
+    url: path === '/' ? SITE_URL : `${SITE_URL}${path}`,
+  }))
 }

@@ -1,11 +1,13 @@
 import { Analytics } from '@vercel/analytics/next'
 import type { Metadata, Viewport } from 'next'
 import { NextIntlClientProvider } from 'next-intl'
-import { getLocale, getTranslations } from 'next-intl/server'
+import { getLocale, getMessages, getTranslations } from 'next-intl/server'
 import { ServiceWorker } from '@/components/service-worker'
 import { AUTHOR } from '@/lib/author'
-import { SITE_NAME, SITE_URL } from '@/lib/site'
+import { INDEXABLE, SITE_NAME, SITE_URL } from '@/lib/site'
 import './globals.css'
+
+const SERVER_ONLY = ['Metadata', 'Examples']
 
 const ICONS: Metadata['icons'] = {
   icon: [
@@ -39,7 +41,6 @@ export async function generateMetadata(): Promise<Metadata> {
     creator: AUTHOR.name,
     publisher: AUTHOR.name,
     category: 'productivity',
-    alternates: { canonical: '/' },
     openGraph: {
       type: 'website',
       url: '/',
@@ -49,7 +50,13 @@ export async function generateMetadata(): Promise<Metadata> {
       locale: t('ogLocale'),
     },
     twitter: { card: 'summary_large_image', title, description },
-    robots: { index: true, follow: true },
+    robots: INDEXABLE
+      ? {
+          index: true,
+          follow: true,
+          googleBot: { 'max-image-preview': 'large', 'max-snippet': -1 },
+        }
+      : { index: false, follow: false },
     icons: ICONS,
   }
 }
@@ -67,10 +74,18 @@ export default async function RootLayout({
   return (
     <html lang={await getLocale()} suppressHydrationWarning>
       <body className="antialiased">
-        <NextIntlClientProvider>{children}</NextIntlClientProvider>
+        <NextIntlClientProvider messages={clientMessages(await getMessages())}>
+          {children}
+        </NextIntlClientProvider>
         <ServiceWorker />
         {process.env.NODE_ENV === 'production' && <Analytics />}
       </body>
     </html>
+  )
+}
+
+function clientMessages(messages: Awaited<ReturnType<typeof getMessages>>) {
+  return Object.fromEntries(
+    Object.entries(messages).filter(([namespace]) => !SERVER_ONLY.includes(namespace)),
   )
 }

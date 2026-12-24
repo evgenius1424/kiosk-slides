@@ -8,6 +8,8 @@ import {
   slideSystemPrompt,
   systemPrompt,
 } from '@/lib/chat-prompt'
+import { EXAMPLES, exampleSourcePath } from '@/lib/examples'
+import { llmsText } from '@/lib/llms'
 import {
   avoided,
   avoidedWording,
@@ -38,6 +40,9 @@ const surfaces: Record<string, () => string | Promise<string>> = {
   'README.md': () => read('README.md'),
   'FORMAT.md': () => read('FORMAT.md'),
   'public/example.md': () => read('public/example.md'),
+  'example presentations': () =>
+    EXAMPLES.map(slug => read(`public${exampleSourcePath(slug)}`)).join('\n'),
+  'llms.txt': llmsText,
   'skill instructions': () => read('skills/kiosk-slides/SKILL.md'),
   'skill format reference': () => read('skills/kiosk-slides/references/FORMAT.md'),
   'skill example': () => read('skills/kiosk-slides/references/example.md'),
